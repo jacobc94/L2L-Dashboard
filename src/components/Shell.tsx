@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { enterSandbox } from './DemoSandbox';
 import { Avatar, Badge, Logo, SEVERITY_DOT, cx } from './ui';
+import { ThemeToggle } from '../theme';
 import { go, useStore } from '../store';
 import { useMyEngagements, useViewer } from '../hooks';
 
@@ -67,7 +68,7 @@ export function Shell({ active, children }: { active: string; children: React.Re
   React.useEffect(() => { setOpen(false); setBell(false); }, [active]);
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-brand-800 text-brand-100">
+    <div className="flex h-full flex-col bg-brand-800 text-brand-100 dark:border-r dark:border-brand-800 dark:bg-brand-900">
       <div className="px-5 pb-4 pt-5">
         <div className="inline-block rounded-lg bg-white px-3 py-1.5"><Logo className="h-8" /></div>
         <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-crimson-300">{roleLabel} portal</p>
@@ -78,9 +79,9 @@ export function Shell({ active, children }: { active: string; children: React.Re
             key={n.id}
             href={`#/${n.id}`}
             aria-current={active === n.id ? 'page' : undefined}
-            className={cx('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-bold transition', active === n.id ? 'bg-white text-brand-800 shadow-sm' : 'text-brand-100 hover:bg-white/10')}
+            className={cx('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-bold transition', active === n.id ? 'bg-white text-brand-800 shadow-sm dark:bg-brand-800 dark:text-brand-50' : 'text-brand-100 hover:bg-white/10')}
           >
-            <span className={active === n.id ? 'text-crimson-600' : 'text-brand-300'}>{n.icon}</span>
+            <span className={active === n.id ? 'text-crimson-600 dark:text-crimson-400' : 'text-brand-300'}>{n.icon}</span>
             <span className="flex-1">{n.label}</span>
             {!!n.badge && <span className="min-w-5 rounded-full bg-crimson-600 px-1.5 text-center text-[11px] font-extrabold text-white">{n.badge}</span>}
           </a>
@@ -108,45 +109,48 @@ export function Shell({ active, children }: { active: string; children: React.Re
       <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">{sidebar}</aside>
       {open && (
         <div className="no-print fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-brand-900/50" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-brand-900/50 dark:bg-black/70" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 left-0 w-72 shadow-2xl">{sidebar}</div>
-          <button aria-label="Close menu" onClick={() => setOpen(false)} className="absolute right-3 top-3 rounded-lg bg-white p-2 text-brand-700"><X className="h-5 w-5" /></button>
+          <button aria-label="Close menu" onClick={() => setOpen(false)} className="absolute right-3 top-3 rounded-lg bg-white p-2 text-brand-700 dark:bg-brand-900 dark:text-brand-100"><X className="h-5 w-5" /></button>
         </div>
       )}
 
-      <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between border-b border-brand-100 bg-white/90 px-4 backdrop-blur sm:px-8">
-        <button aria-label="Open menu" className="rounded-lg p-2 text-brand-700 hover:bg-brand-50 lg:hidden" onClick={() => setOpen(true)}><Menu className="h-5 w-5" /></button>
-        <div className="hidden text-sm font-semibold text-brand-400 lg:block">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-        <div className="relative">
-          <button aria-label={`Notifications${attention ? `, ${attention} need attention` : ''}`} aria-expanded={bell} onClick={() => setBell((b) => !b)} className="relative rounded-lg p-2 text-brand-600 hover:bg-brand-50">
-            <Bell className="h-5 w-5" />
-            {attention > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-crimson-600 px-1 text-center text-[10px] font-extrabold text-white">{attention}</span>}
-          </button>
-          {bell && (
-            <div className="absolute right-0 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-xl">
-              <div className="flex items-center justify-between border-b border-brand-50 px-4 py-3"><span className="font-display text-sm font-bold">Reminders</span><Badge tone="crimson">{myReminders.length}</Badge></div>
-              <ul className="max-h-[60vh] overflow-y-auto">
-                {myReminders.length === 0 && <li className="px-4 py-8 text-center text-sm text-brand-400">You're all caught up. ✨</li>}
-                {myReminders.slice(0, 12).map((r) => (
-                  <li key={r.key}>
-                    <button onClick={() => { setBell(false); go(r.href); }} className="flex w-full gap-3 px-4 py-3 text-left hover:bg-brand-50">
-                      <span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', SEVERITY_DOT[r.severity])} />
-                      <span className="min-w-0"><span className="block text-sm font-bold text-brand-800">{r.title}</span><span className="block text-xs text-brand-500">{r.detail}</span></span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+      <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between border-b border-brand-100 bg-white/90 px-4 backdrop-blur dark:border-brand-800 dark:bg-brand-900/90 sm:px-8">
+        <button aria-label="Open menu" className="rounded-lg p-2 text-brand-700 hover:bg-brand-50 dark:text-brand-200 dark:hover:bg-brand-800 lg:hidden" onClick={() => setOpen(true)}><Menu className="h-5 w-5" /></button>
+        <div className="hidden text-sm font-semibold text-brand-400 dark:text-brand-300 lg:block">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <div className="relative">
+            <button aria-label={`Notifications${attention ? `, ${attention} need attention` : ''}`} aria-expanded={bell} onClick={() => setBell((b) => !b)} className="relative rounded-lg p-2 text-brand-600 hover:bg-brand-50 dark:text-brand-200 dark:hover:bg-brand-800">
+              <Bell className="h-5 w-5" />
+              {attention > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-crimson-600 px-1 text-center text-[10px] font-extrabold text-white">{attention}</span>}
+            </button>
+            {bell && (
+              <div className="absolute right-0 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-xl dark:border-brand-800 dark:bg-brand-900">
+                <div className="flex items-center justify-between border-b border-brand-50 px-4 py-3 dark:border-brand-800"><span className="font-display text-sm font-bold dark:text-brand-50">Reminders</span><Badge tone="crimson">{myReminders.length}</Badge></div>
+                <ul className="max-h-[60vh] overflow-y-auto">
+                  {myReminders.length === 0 && <li className="px-4 py-8 text-center text-sm text-brand-400 dark:text-brand-300">You're all caught up. ✨</li>}
+                  {myReminders.slice(0, 12).map((r) => (
+                    <li key={r.key}>
+                      <button onClick={() => { setBell(false); go(r.href); }} className="flex w-full gap-3 px-4 py-3 text-left hover:bg-brand-50 dark:hover:bg-brand-800/70">
+                        <span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', SEVERITY_DOT[r.severity])} />
+                        <span className="min-w-0"><span className="block text-sm font-bold text-brand-800 dark:text-brand-50">{r.title}</span><span className="block text-xs text-brand-500 dark:text-brand-300">{r.detail}</span></span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </div>
       </header>
       {syncError && (
-        <div role="alert" className="no-print sticky top-14 z-10 flex items-start gap-3 border-b border-crimson-200 bg-crimson-50 px-4 py-3 text-sm text-crimson-800 sm:px-8">
+        <div role="alert" className="no-print sticky top-14 z-10 flex items-start gap-3 border-b border-crimson-200 bg-crimson-50 px-4 py-3 text-sm text-crimson-800 dark:border-crimson-800 dark:bg-crimson-900/40 dark:text-crimson-200 sm:px-8">
           <span className="flex-1"><b>That change wasn't saved.</b> {syncError} Your screen has been refreshed to match the server.</span>
           <button onClick={clearSyncError} className="font-bold underline">Dismiss</button>
         </div>
       )}
-      {mode === 'cloud' && saving && <div role="status" className="no-print fixed bottom-4 right-4 z-30 rounded-full bg-brand-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-lg">Saving…</div>}
+      {mode === 'cloud' && saving && <div role="status" className="no-print fixed bottom-4 right-4 z-30 rounded-full bg-brand-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-lg dark:bg-brand-700">Saving…</div>}
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">{children}</main>
     </div>
   );

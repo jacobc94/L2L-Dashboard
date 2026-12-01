@@ -79,9 +79,9 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
       }
     >
       {simple && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm">
-          <p className="text-brand-700">{existing ? <><b>{lengthLabel}</b> session</> : <><b>{type}</b> · {lengthLabel} · {mode}</>}</p>
-          <button type="button" className="font-bold text-crimson-700 hover:underline" onClick={() => setDetails((d) => !d)}>{details ? 'Hide details' : 'Change details'}</button>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm dark:bg-brand-800/70">
+          <p className="text-brand-700 dark:text-brand-100">{existing ? <><b>{lengthLabel}</b> session</> : <><b>{type}</b> · {lengthLabel} · {mode}</>}</p>
+          <button type="button" className="font-bold text-crimson-700 hover:underline dark:text-crimson-400" onClick={() => setDetails((d) => !d)}>{details ? 'Hide details' : 'Change details'}</button>
         </div>
       )}
       {(!simple || details) && (
@@ -114,20 +114,20 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
       )}
 
       {over && (
-        <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800 ring-1 ring-inset ring-amber-200">
+        <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-800">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           This is longer than the {fmtHours(hours.unbooked)} hours still available in the agreement. Your coach may suggest adding hours.
         </p>
       )}
 
       <div className="mt-5 flex items-center justify-between">
-        <h4 className="font-display text-sm font-bold">Pick a time with {coachFirst}</h4>
-        <span className="flex items-center gap-1 text-xs text-brand-400"><Clock className="h-3.5 w-3.5" />{coach.timezone}</span>
+        <h4 className="font-display text-sm font-bold dark:text-brand-50">Pick a time with {coachFirst}</h4>
+        <span className="flex items-center gap-1 text-xs text-brand-400 dark:text-brand-300"><Clock className="h-3.5 w-3.5" />{coach.timezone}</span>
       </div>
 
       {!custom && (
         days.length === 0 ? (
-          <p className="mt-3 rounded-lg bg-brand-50 p-4 text-sm text-brand-600">
+          <p className="mt-3 rounded-lg bg-brand-50 p-4 text-sm text-brand-600 dark:bg-brand-800/60 dark:text-brand-200">
             No open times in the next {state.settings.bookingWindowDays} days for a {duration}-minute session. Try a shorter length{v.isStaff ? ' or enter a custom time' : ' or message your coach'}.
           </p>
         ) : (
@@ -137,7 +137,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
                 const d = parseDate(dk);
                 const active = dk === activeDay;
                 return (
-                  <button key={dk} role="tab" aria-selected={active} onClick={() => { setDay(dk); setSlot(''); }} className={cx('w-16 shrink-0 rounded-xl border py-2 text-center transition', active ? 'border-brand-800 bg-brand-800 text-white' : 'border-brand-100 bg-white hover:bg-brand-50')}>
+                  <button key={dk} role="tab" aria-selected={active} onClick={() => { setDay(dk); setSlot(''); }} className={cx('w-16 shrink-0 rounded-xl border py-2 text-center transition', active ? 'border-brand-800 bg-brand-800 text-white dark:border-brand-500 dark:bg-brand-600' : 'border-brand-100 bg-white hover:bg-brand-50 dark:border-brand-700 dark:bg-brand-950 dark:text-brand-100 dark:hover:bg-brand-800')}>
                     <div className="text-[10px] font-bold uppercase opacity-70">{DAY_SHORT[d.getDay()]}</div>
                     <div className="font-display text-lg font-extrabold leading-none">{d.getDate()}</div>
                     <div className="text-[10px] opacity-70">{fmtDate(dk, { month: 'short' })}</div>
@@ -147,7 +147,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
               {daySlots.map((s) => (
-                <button key={s.start} onClick={() => setSlot(s.start)} aria-pressed={slot === s.start} className={cx('rounded-lg border py-2 text-sm font-bold transition', slot === s.start ? 'border-crimson-600 bg-crimson-600 text-white' : 'border-brand-100 bg-white text-brand-700 hover:border-brand-300')}>
+                <button key={s.start} onClick={() => setSlot(s.start)} aria-pressed={slot === s.start} className={cx('rounded-lg border py-2 text-sm font-bold transition', slot === s.start ? 'border-crimson-600 bg-crimson-600 text-white' : 'border-brand-100 bg-white text-brand-700 hover:border-brand-300 dark:border-brand-700 dark:bg-brand-950 dark:text-brand-100 dark:hover:border-brand-500')}>
                   {fmtTime(s.start)}
                 </button>
               ))}
@@ -157,8 +157,8 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
       )}
 
       {v.isStaff && (
-        <div className="mt-4 border-t border-brand-50 pt-3">
-          <label className="flex items-center gap-2 text-sm text-brand-600">
+        <div className="mt-4 border-t border-brand-50 pt-3 dark:border-brand-800">
+          <label className="flex items-center gap-2 text-sm text-brand-600 dark:text-brand-200">
             <input type="checkbox" checked={custom} onChange={(e) => { setCustom(e.target.checked); setSlot(''); }} className="h-4 w-4 rounded border-brand-300 accent-brand-700" />
             Enter a custom date & time (outside normal availability)
           </label>
@@ -167,7 +167,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
       )}
 
       {approval && (
-        <p className="mt-4 flex items-start gap-2 text-sm text-brand-600"><Video className="mt-0.5 h-4 w-4 shrink-0" />{coachFirst} will confirm before it's on your calendar.</p>
+        <p className="mt-4 flex items-start gap-2 text-sm text-brand-600 dark:text-brand-200"><Video className="mt-0.5 h-4 w-4 shrink-0" />{coachFirst} will confirm before it's on your calendar.</p>
       )}
     </Modal>
   );

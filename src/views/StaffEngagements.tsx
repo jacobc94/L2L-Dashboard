@@ -46,7 +46,7 @@ export function EngagementsList() {
         </div>
         <div className="flex flex-wrap gap-1.5">
           {(['all', 'Pre-program', 'Active', 'Paused', 'Completed'] as const).map((s) => (
-            <button key={s} onClick={() => setStatus(s)} className={cx('rounded-full px-3 py-1.5 text-xs font-bold ring-1 ring-inset transition', status === s ? 'bg-brand-800 text-white ring-brand-800' : 'bg-white text-brand-600 ring-brand-200 hover:bg-brand-50')}>
+            <button key={s} onClick={() => setStatus(s)} className={cx('rounded-full px-3 py-1.5 text-xs font-bold ring-1 ring-inset transition', status === s ? 'bg-brand-800 text-white ring-brand-800 dark:bg-brand-600 dark:ring-brand-500' : 'bg-white text-brand-600 ring-brand-200 hover:bg-brand-50 dark:bg-brand-900 dark:text-brand-200 dark:ring-brand-700 dark:hover:bg-brand-800')}>
               {s === 'all' ? `All (${engs.length})` : `${STATUS_LABEL[s]} (${counts(s)})`}
             </button>
           ))}
@@ -60,17 +60,17 @@ export function EngagementsList() {
             const coach = dir.staff(e.coachId);
             const people = dir.clientsOf(e);
             return (
-              <a key={e.id} href={`#/engagements/${e.id}`} className="group block rounded-2xl border border-brand-100 bg-white p-5 shadow-sm transition hover:border-brand-300 hover:shadow-md">
+              <a key={e.id} href={`#/engagements/${e.id}`} className="group block rounded-2xl border border-brand-100 bg-white p-5 shadow-sm transition hover:border-brand-300 hover:shadow-md dark:border-brand-800 dark:bg-brand-900 dark:hover:border-brand-600">
                 <div className="flex items-start gap-3">
                   {e.type === 'Executive Coaching' ? <Avatar name={dir.label(e)} /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-crimson-600 text-white"><Users className="h-4 w-4" /></span>}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display font-bold group-hover:text-crimson-700">{dir.label(e)}</p>
-                    <p className="truncate text-xs text-brand-500">{dir.org(e.orgId)?.name} · {e.type}{people.length > 1 ? ` · ${people.length} people` : ''}</p>
+                    <p className="truncate font-display font-bold group-hover:text-crimson-700 dark:group-hover:text-crimson-400">{dir.label(e)}</p>
+                    <p className="truncate text-xs text-brand-500 dark:text-brand-300">{dir.org(e.orgId)?.name} · {e.type}{people.length > 1 ? ` · ${people.length} people` : ''}</p>
                   </div>
                   <Badge tone={STATUS_TONE[e.status]}>{STATUS_LABEL[e.status]}</Badge>
                 </div>
                 <div className="mt-4">
-                  <div className="mb-1 flex justify-between text-xs"><span className="font-bold text-brand-600">{fmtHours(h.used)} / {fmtHours(h.contracted)} hrs</span><span className="text-brand-400">{e.phase}</span></div>
+                  <div className="mb-1 flex justify-between text-xs"><span className="font-bold text-brand-600 dark:text-brand-200">{fmtHours(h.used)} / {fmtHours(h.contracted)} hrs</span><span className="text-brand-400 dark:text-brand-300">{e.phase}</span></div>
                   <HoursBar usedPct={h.usedPct} bookedPct={h.bookedPct} />
                 </div>
                 <div className="mt-3 flex items-center justify-between text-xs text-brand-500">
@@ -127,7 +127,7 @@ function NewEngagementModal({ onClose }: { onClose: () => void }) {
             <div className="flex flex-wrap gap-2">
               {orgClients.map((c) => {
                 const on = picked.includes(c.id);
-                return <button type="button" key={c.id} aria-pressed={on} onClick={() => setPicked((p) => solo ? [c.id] : on ? p.filter((x) => x !== c.id) : [...p, c.id])} className={cx('rounded-lg px-3 py-1.5 text-sm font-bold ring-1 ring-inset', on ? 'bg-brand-800 text-white ring-brand-800' : 'bg-white text-brand-700 ring-brand-200 hover:bg-brand-50')}>{c.name}</button>;
+                return <button type="button" key={c.id} aria-pressed={on} onClick={() => setPicked((p) => solo ? [c.id] : on ? p.filter((x) => x !== c.id) : [...p, c.id])} className={cx('rounded-lg px-3 py-1.5 text-sm font-bold ring-1 ring-inset', on ? 'bg-brand-800 text-white ring-brand-800 dark:bg-brand-600 dark:ring-brand-500' : 'bg-white text-brand-700 ring-brand-200 hover:bg-brand-50 dark:bg-brand-950 dark:text-brand-200 dark:ring-brand-700 dark:hover:bg-brand-800')}>{c.name}</button>;
               })}
             </div>
           )}

@@ -38,7 +38,7 @@ export function ContractsPage() {
         <Stat label="Drafts" value={count('draft')} /><Stat label="Awaiting signature" value={count('sent')} tone={count('sent') ? 'amber' : 'teal'} sub={pendingValue ? `$${pendingValue.toLocaleString()} pending` : undefined} />
         <Stat label="Signed" value={count('signed')} sub={signedValue ? `$${signedValue.toLocaleString()} contracted` : undefined} /><Stat label="Void" value={count('void')} />
       </div>
-      <div className="mb-3 flex flex-wrap gap-1.5">{(['all', 'draft', 'sent', 'signed', 'void'] as const).map((s) => <button key={s} onClick={() => setF(s)} className={cx('rounded-full px-3 py-1.5 text-xs font-bold capitalize ring-1 ring-inset', f === s ? 'bg-brand-800 text-white ring-brand-800' : 'bg-white text-brand-600 ring-brand-200 hover:bg-brand-50')}>{s === 'sent' ? 'Awaiting signature' : s}</button>)}</div>
+      <div className="mb-3 flex flex-wrap gap-1.5">{(['all', 'draft', 'sent', 'signed', 'void'] as const).map((s) => <button key={s} onClick={() => setF(s)} className={cx('rounded-full px-3 py-1.5 text-xs font-bold capitalize ring-1 ring-inset', f === s ? 'bg-brand-800 text-white ring-brand-800 dark:bg-brand-600 dark:ring-brand-500' : 'bg-white text-brand-600 ring-brand-200 hover:bg-brand-50 dark:bg-brand-900 dark:text-brand-200 dark:ring-brand-700 dark:hover:bg-brand-800')}>{s === 'sent' ? 'Awaiting signature' : s}</button>)}</div>
       <Card className="overflow-x-auto">
         {rows.length === 0 ? <Empty title="No contracts" icon={<FileSignature className="h-9 w-9" />} /> : (
           <table className="w-full min-w-[720px] text-sm">
@@ -92,7 +92,7 @@ export function HoursPage() {
 
   return (
     <>
-      <PageHeader title={v.isAdmin ? 'Hours & Billing' : 'Hours'} subtitle="Contracted vs. used hours, and a ledger you can export for invoicing." actions={<div className="flex items-center gap-2">{coachesAny && <div className="inline-flex rounded-lg bg-brand-50 p-0.5">{(['all', 'mine'] as const).map((k) => <button key={k} onClick={() => setScope(k)} aria-pressed={scope === k} className={cx('rounded-md px-3 py-1 text-xs font-bold', scope === k ? 'bg-white shadow-sm' : 'text-brand-400')}>{k === 'all' ? 'Everyone' : 'My coaching'}</button>)}</div>}<Btn variant="secondary" icon={<Download className="h-4 w-4" />} onClick={exportCsv}>Export ledger CSV</Btn>{v.isAdmin && <><Btn variant="secondary" icon={<Download className="h-4 w-4" />} disabled={month === 'all'} title={month === 'all' ? 'Pick a month in the session ledger first' : 'One invoice per program for the selected month'} onClick={exportQb}>QuickBooks invoices CSV</Btn><a className="inline-flex items-center gap-1 text-xs font-bold text-brand-500 hover:text-crimson-700" href="https://qbo.intuit.com/app/invoice" target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />Open QuickBooks</a></>}</div>} />
+      <PageHeader title={v.isAdmin ? 'Hours & Billing' : 'Hours'} subtitle="Contracted vs. used hours, and a ledger you can export for invoicing." actions={<div className="flex items-center gap-2">{coachesAny && <div className="inline-flex rounded-lg bg-brand-50 p-0.5 dark:bg-brand-950">{(['all', 'mine'] as const).map((k) => <button key={k} onClick={() => setScope(k)} aria-pressed={scope === k} className={cx('rounded-md px-3 py-1 text-xs font-bold', scope === k ? 'bg-white shadow-sm dark:bg-brand-800 dark:text-brand-50' : 'text-brand-400 dark:text-brand-300')}>{k === 'all' ? 'Everyone' : 'My coaching'}</button>)}</div>}<Btn variant="secondary" icon={<Download className="h-4 w-4" />} onClick={exportCsv}>Export ledger CSV</Btn>{v.isAdmin && <><Btn variant="secondary" icon={<Download className="h-4 w-4" />} disabled={month === 'all'} title={month === 'all' ? 'Pick a month in the session ledger first' : 'One invoice per program for the selected month'} onClick={exportQb}>QuickBooks invoices CSV</Btn><a className="inline-flex items-center gap-1 text-xs font-bold text-brand-500 hover:text-crimson-700 dark:text-brand-300 dark:hover:text-crimson-400" href="https://qbo.intuit.com/app/invoice" target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />Open QuickBooks</a></>}</div>} />
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Contracted hours" value={fmtHours(tot.contracted)} /><Stat label="Used" value={fmtHours(tot.used)} sub={tot.contracted ? `${Math.round((tot.used / tot.contracted) * 100)}% of contracted` : undefined} /><Stat label="Scheduled" value={fmtHours(tot.sched)} /><Stat label="Signed contract value" value={`$${tot.fee.toLocaleString()}`} sub="from signed agreements" />
       </div>
@@ -167,7 +167,7 @@ export function RemindersPage() {
       {tab === 'reminders' && (
         <Card>
           <CardHeader title={scope === 'all' ? 'Everyone' : 'For you'} subtitle="Generated live from sessions, tasks, contracts, check-ins and hours. They clear themselves when the thing is done."
-            action={v.isAdmin && <div className="inline-flex rounded-lg bg-brand-50 p-0.5">{(['all', 'mine'] as const).map((s) => <button key={s} onClick={() => setScope(s)} className={cx('rounded-md px-3 py-1 text-xs font-bold', scope === s ? 'bg-white shadow-sm' : 'text-brand-400')}>{s === 'all' ? 'Everyone' : 'Mine'}</button>)}</div>} />
+            action={v.isAdmin && <div className="inline-flex rounded-lg bg-brand-50 p-0.5 dark:bg-brand-950">{(['all', 'mine'] as const).map((s) => <button key={s} onClick={() => setScope(s)} className={cx('rounded-md px-3 py-1 text-xs font-bold', scope === s ? 'bg-white shadow-sm dark:bg-brand-800 dark:text-brand-50' : 'text-brand-400 dark:text-brand-300')}>{s === 'all' ? 'Everyone' : 'Mine'}</button>)}</div>} />
           {list.length === 0 ? <Empty title="No reminders" hint="Everything is on track." /> : (
             <ul className="divide-y divide-brand-50">
               {list.map((r) => {
@@ -189,9 +189,9 @@ export function RemindersPage() {
       {tab === 'outbox' && (
         <div className="space-y-4">
           {mode === 'cloud' && canEmail ? (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><b>Email is connected.</b> Press <b>Send</b> on any queued email (or <b>Send all</b>). Reminder emails can also go out automatically — turn that on in Settings.</div>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"><b>Email is connected.</b> Press <b>Send</b> on any queued email (or <b>Send all</b>). Reminder emails can also go out automatically — turn that on in Settings.</div>
           ) : (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
               <b>Heads up:</b> {mode === 'cloud' ? 'email sending isn\'t configured on the server yet (RESEND_API_KEY and MAIL_FROM), so' : 'this demo can <u>queue</u> emails but can\'t deliver them — a browser can\'t send mail securely, so'} use <b>Open in email app</b> for now. See the README.
             </div>
           )}
@@ -322,7 +322,7 @@ export function SettingsPage() {
         <CardHeader title="Data" subtitle="Demo mode: everything lives in this browser's storage." />
         <div className="flex flex-wrap items-center gap-3 p-5">
           <Btn variant="secondary" icon={<Download className="h-4 w-4" />} onClick={() => downloadFile(`l2l-portal-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state, null, 2), 'application/json')}>Export backup (JSON)</Btn>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-bold text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-50"><Upload className="h-4 w-4" />Import backup<input type="file" accept="application/json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ''; }} /></label>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-sm font-bold text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-50 dark:bg-brand-800 dark:text-brand-100 dark:ring-brand-700 dark:hover:bg-brand-700"><Upload className="h-4 w-4" />Import backup<input type="file" accept="application/json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ''; }} /></label>
           <Btn variant="danger" icon={<RotateCcw className="h-4 w-4" />} onClick={() => { if (window.confirm('Reset to the fictional demo data? All changes will be lost.')) resetDemo(); }}>Reset demo data</Btn>
           {importMsg && <span role="status" className="text-sm font-semibold text-brand-600">{importMsg}</span>}
         </div>

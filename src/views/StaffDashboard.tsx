@@ -44,12 +44,12 @@ export function StaffDashboard() {
           <Card>
             <CardHeader title="Needs your attention" icon={<AlertTriangle className="h-5 w-5" />} action={<Btn size="sm" variant="ghost" onClick={() => go('/reminders')}>All reminders</Btn>} />
             {myReminders.length === 0 ? <Empty title="Nothing waiting on you" hint="Enjoy the quiet." /> : (
-              <ul className="divide-y divide-brand-50">
+              <ul className="divide-y divide-brand-50 dark:divide-brand-800">
                 {myReminders.slice(0, 8).map((r) => (
-                  <li key={r.key}><button onClick={() => go(r.href)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-brand-50">
+                  <li key={r.key}><button onClick={() => go(r.href)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-brand-50 dark:hover:bg-brand-800/60">
                     <span className={cx('h-2.5 w-2.5 shrink-0 rounded-full', SEVERITY_DOT[r.severity])} />
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{r.title}</span><span className="block truncate text-xs text-brand-500">{r.detail}</span></span>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-brand-300" />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{r.title}</span><span className="block truncate text-xs text-brand-500 dark:text-brand-300">{r.detail}</span></span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-brand-300 dark:text-brand-500" />
                   </button></li>
                 ))}
               </ul>
@@ -59,16 +59,16 @@ export function StaffDashboard() {
           <Card>
             <CardHeader title="Active & upcoming programs" icon={<Briefcase className="h-5 w-5" />} action={<Btn size="sm" variant="ghost" onClick={() => go('/engagements')}>View all</Btn>} />
             {roster.length === 0 ? <Empty title="No active programs" /> : (
-              <ul className="divide-y divide-brand-50">
+              <ul className="divide-y divide-brand-50 dark:divide-brand-800">
                 {roster.map((e) => {
                   const h = summarizeHours(e, state.sessions);
                   const warn = h.contracted > 0 && h.used / h.contracted >= state.settings.lowHoursThreshold;
                   return (
-                    <li key={e.id}><a href={`#/engagements/${e.id}`} className="flex items-center gap-3 px-5 py-3.5 hover:bg-brand-50">
+                    <li key={e.id}><a href={`#/engagements/${e.id}`} className="flex items-center gap-3 px-5 py-3.5 hover:bg-brand-50 dark:hover:bg-brand-800/60">
                       <Avatar name={dir.label(e)} size={34} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2"><p className="truncate text-sm font-bold">{dir.label(e)}</p><Badge tone={STATUS_TONE[e.status]}>{STATUS_LABEL[e.status]}</Badge></div>
-                        <div className="mt-1.5 flex items-center gap-3"><HoursBar className="h-2 flex-1" usedPct={h.usedPct} bookedPct={h.bookedPct} /><span className={cx('w-24 shrink-0 text-right text-xs font-bold', warn ? 'text-crimson-600' : 'text-brand-500')}>{fmtHours(h.used)}/{fmtHours(h.contracted)} hrs</span></div>
+                        <div className="mt-1.5 flex items-center gap-3"><HoursBar className="h-2 flex-1" usedPct={h.usedPct} bookedPct={h.bookedPct} /><span className={cx('w-24 shrink-0 text-right text-xs font-bold', warn ? 'text-crimson-600 dark:text-crimson-400' : 'text-brand-500 dark:text-brand-300')}>{fmtHours(h.used)}/{fmtHours(h.contracted)} hrs</span></div>
                       </div>
                     </a></li>
                   );
@@ -82,13 +82,13 @@ export function StaffDashboard() {
           <Card>
             <CardHeader title="Coming up" icon={<CalendarClock className="h-5 w-5" />} action={<Btn size="sm" variant="ghost" onClick={() => go('/schedule')}>Schedule</Btn>} />
             {upcoming.length === 0 ? <Empty title="No sessions scheduled" /> : (
-              <ul className="divide-y divide-brand-50">
+              <ul className="divide-y divide-brand-50 dark:divide-brand-800">
                 {upcoming.slice(0, 6).map((s) => {
                   const e = state.engagements.find((x) => x.id === s.engagementId)!;
                   return (
-                    <li key={s.id}><a href={`#/engagements/${e.id}/sessions`} className="flex items-center gap-3 px-5 py-3 hover:bg-brand-50">
-                      <div className="w-12 shrink-0 text-center"><div className="text-[10px] font-bold uppercase text-crimson-600">{fmtRelativeDay(s.start)}</div><div className="font-display text-sm font-extrabold">{parseDateTime(s.start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</div></div>
-                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{dir.label(e)}</p><p className="truncate text-xs text-brand-500">{s.type} · {s.durationMin} min{v.isAdmin ? ` · ${dir.staff(s.coachId)?.name.split(' ')[0]}` : ''}</p></div>
+                    <li key={s.id}><a href={`#/engagements/${e.id}/sessions`} className="flex items-center gap-3 px-5 py-3 hover:bg-brand-50 dark:hover:bg-brand-800/60">
+                      <div className="w-12 shrink-0 text-center"><div className="text-[10px] font-bold uppercase text-crimson-600 dark:text-crimson-400">{fmtRelativeDay(s.start)}</div><div className="font-display text-sm font-extrabold">{parseDateTime(s.start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</div></div>
+                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{dir.label(e)}</p><p className="truncate text-xs text-brand-500 dark:text-brand-300">{s.type} · {s.durationMin} min{v.isAdmin ? ` · ${dir.staff(s.coachId)?.name.split(' ')[0]}` : ''}</p></div>
                       {s.status === 'requested' && <Badge tone="amber">Request</Badge>}
                     </a></li>
                   );

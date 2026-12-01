@@ -62,18 +62,18 @@ export function ClientHome() {
       />
 
       {notice && (
-        <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200">
+        <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-800">
           <span>{notice}</span>
           <button type="button" className="shrink-0 font-bold underline" onClick={() => setNotice(null)}>Dismiss</button>
         </div>
       )}
 
       {e.status === 'Pre-program' && (
-        <Card className="mb-5 border-amber-200 bg-amber-50/60 p-5">
+        <Card className="mb-5 border-amber-200 bg-amber-50/60 p-5 dark:border-amber-800 dark:bg-amber-950/40">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-display font-bold text-amber-900">Getting ready for your first session</p>
-              <p className="text-sm text-amber-800">{tasks.filter((t) => !t.done).length === 0 ? 'Everything on your list is done. Your coach will take it from here.' : `${tasks.filter((t) => !t.done).length} step${tasks.filter((t) => !t.done).length === 1 ? '' : 's'} left before your program starts ${fmtDate(e.startDate)}.`}</p>
+              <p className="font-display font-bold text-amber-900 dark:text-amber-200">Getting ready for your first session</p>
+              <p className="text-sm text-amber-800 dark:text-amber-300">{tasks.filter((t) => !t.done).length === 0 ? 'Everything on your list is done. Your coach will take it from here.' : `${tasks.filter((t) => !t.done).length} step${tasks.filter((t) => !t.done).length === 1 ? '' : 's'} left before your program starts ${fmtDate(e.startDate)}.`}</p>
             </div>
             <Btn variant="primary" icon={<ClipboardCheck className="h-4 w-4" />} onClick={() => go('/program')}>Open checklist</Btn>
           </div>
@@ -109,8 +109,8 @@ export function ClientHome() {
             <Card>
               <CardHeader title="From your last session" subtitle={`${last.type} · ${fmtDate(last.start)}`} icon={<MessageSquare className="h-5 w-5" />} />
               <div className="space-y-3 p-5 text-sm">
-                {last.summary && <p className="leading-relaxed text-brand-700">{last.summary}</p>}
-                {last.nextFocus && <p className="rounded-lg bg-brand-50 px-3 py-2"><span className="font-bold text-crimson-700">Your focus: </span>{last.nextFocus}</p>}
+                {last.summary && <p className="leading-relaxed text-brand-700 dark:text-brand-200">{last.summary}</p>}
+                {last.nextFocus && <p className="rounded-lg bg-brand-50 px-3 py-2 dark:bg-brand-800/70"><span className="font-bold text-crimson-700 dark:text-crimson-400">Your focus: </span>{last.nextFocus}</p>}
               </div>
             </Card>
           )}
@@ -118,13 +118,13 @@ export function ClientHome() {
           <Card>
             <CardHeader title="To do & reminders" subtitle="Things that need you this week" action={<Badge tone="crimson">{myReminders.length}</Badge>} />
             {myReminders.length === 0 ? <Empty title="You're all caught up" hint="Nice. We'll nudge you when something comes up." /> : (
-              <ul className="divide-y divide-brand-50">
+              <ul className="divide-y divide-brand-50 dark:divide-brand-800">
                 {myReminders.map((r) => (
                   <li key={r.key}>
-                    <button onClick={() => go(r.href)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left hover:bg-brand-50">
+                    <button onClick={() => go(r.href)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left hover:bg-brand-50 dark:hover:bg-brand-800/60">
                       <span className={cx('h-2.5 w-2.5 shrink-0 rounded-full', SEVERITY_DOT[r.severity])} />
-                      <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{r.title}</span><span className="block text-xs text-brand-500">{r.detail}</span></span>
-                      <ArrowRight className="h-4 w-4 text-brand-300" />
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{r.title}</span><span className="block text-xs text-brand-500 dark:text-brand-300">{r.detail}</span></span>
+                      <ArrowRight className="h-4 w-4 text-brand-300 dark:text-brand-500" />
                     </button>
                   </li>
                 ))}

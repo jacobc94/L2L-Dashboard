@@ -35,17 +35,17 @@ export function MessagesPanel({ engagement, height = 'max-h-[460px]' }: { engage
           return (
             <div key={m.id} className={cx('flex items-end gap-2', mine && 'flex-row-reverse')}>
               <Avatar name={m.fromName} size={28} tone={m.fromRole === 'client' ? 'crimson' : 'teal'} />
-              <div className={cx('max-w-[78%] rounded-2xl px-3.5 py-2 text-sm', mine ? 'rounded-br-sm bg-brand-800 text-white' : 'rounded-bl-sm bg-brand-50 text-brand-800')}>
+              <div className={cx('max-w-[78%] rounded-2xl px-3.5 py-2 text-sm', mine ? 'rounded-br-sm bg-brand-800 text-white dark:bg-brand-600' : 'rounded-bl-sm bg-brand-50 text-brand-800 dark:bg-brand-800 dark:text-brand-50')}>
                 {!mine && <div className="mb-0.5 text-[11px] font-bold opacity-70">{m.fromName}</div>}
                 <p className="whitespace-pre-wrap">{m.text}</p>
-                <div className={cx('mt-1 text-[10px]', mine ? 'text-white/60' : 'text-brand-400')}>{fmtDate(m.at)} · {fmtTime(m.at)}</div>
+                <div className={cx('mt-1 text-[10px]', mine ? 'text-white/60' : 'text-brand-400 dark:text-brand-300')}>{fmtDate(m.at)} · {fmtTime(m.at)}</div>
               </div>
             </div>
           );
         })}
         <div ref={endRef} />
       </div>
-      <form className="flex gap-2 border-t border-brand-50 p-4" onSubmit={(e) => { e.preventDefault(); send(); }}>
+      <form className="flex gap-2 border-t border-brand-50 p-4 dark:border-brand-800" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message…" aria-label="Message" onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(); }} />
         <Btn type="submit" variant="accent" className="self-end" icon={<Send className="h-4 w-4" />} disabled={!text.trim()}>Send</Btn>
       </form>

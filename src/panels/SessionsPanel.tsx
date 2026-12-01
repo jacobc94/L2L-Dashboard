@@ -23,15 +23,15 @@ export function HoursSummaryCard({ engagement }: { engagement: Engagement }) {
         <Ring pct={h.usedPct}>
           <div>
             <div className="font-display text-xl font-extrabold leading-none">{fmtHours(h.used)}</div>
-            <div className="text-[10px] font-bold uppercase text-brand-400">of {fmtHours(h.contracted)} hrs</div>
+            <div className="text-[10px] font-bold uppercase text-brand-400 dark:text-brand-300">of {fmtHours(h.contracted)} hrs</div>
           </div>
         </Ring>
         <div className="min-w-[220px] flex-1">
           <HoursBar usedPct={h.usedPct} bookedPct={h.bookedPct} />
           <div className="mt-3 grid grid-cols-3 gap-3 text-center">
-            <div><div className="font-display text-lg font-extrabold text-brand-700">{fmtHours(h.used)}</div><div className="text-[11px] text-brand-400"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand-700" />Used</div></div>
-            <div><div className="font-display text-lg font-extrabold text-brand-500">{fmtHours(h.scheduled)}</div><div className="text-[11px] text-brand-400"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand-300" />Scheduled</div></div>
-            <div><div className="font-display text-lg font-extrabold text-brand-800">{fmtHours(h.unbooked)}</div><div className="text-[11px] text-brand-400"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand-100 ring-1 ring-brand-200" />Still available</div></div>
+            <div><div className="font-display text-lg font-extrabold text-brand-700 dark:text-brand-200">{fmtHours(h.used)}</div><div className="text-[11px] text-brand-400 dark:text-brand-300"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand-700 dark:bg-brand-300" />Used</div></div>
+            <div><div className="font-display text-lg font-extrabold text-brand-500 dark:text-brand-300">{fmtHours(h.scheduled)}</div><div className="text-[11px] text-brand-400 dark:text-brand-300"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand-300 dark:bg-brand-500" />Scheduled</div></div>
+            <div><div className="font-display text-lg font-extrabold text-brand-800 dark:text-brand-50">{fmtHours(h.unbooked)}</div><div className="text-[11px] text-brand-400 dark:text-brand-300"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand-100 ring-1 ring-brand-200 dark:bg-brand-800 dark:ring-brand-600" />Still available</div></div>
           </div>
         </div>
       </div>
@@ -69,7 +69,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
   return (
     <div className="space-y-5">
       {toast && (
-        <div role="status" className="flex items-start justify-between gap-3 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200">
+        <div role="status" className="flex items-start justify-between gap-3 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-800">
           <span>{toast}</span>
           <button type="button" className="shrink-0 font-bold underline" onClick={() => setToast('')}>Dismiss</button>
         </div>
@@ -92,14 +92,14 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
         {upcoming.length === 0 ? (
           <Empty title="Nothing on the calendar" hint={canBook ? 'Book your next session while there are open times.' : 'This program is complete.'} />
         ) : (
-          <ul className="divide-y divide-brand-50">
+          <ul className="divide-y divide-brand-50 dark:divide-brand-800">
             {upcoming.map((s) => {
               const Icon = MODE_ICON[s.mode];
               const pastDue = s.start < now;
               return (
                 <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
-                  <div className="w-14 shrink-0 rounded-xl bg-brand-50 py-1.5 text-center">
-                    <div className="text-[10px] font-bold uppercase text-crimson-600">{fmtDate(s.start, { month: 'short' })}</div>
+                  <div className="w-14 shrink-0 rounded-xl bg-brand-50 py-1.5 text-center dark:bg-brand-800/70">
+                    <div className="text-[10px] font-bold uppercase text-crimson-600 dark:text-crimson-400">{fmtDate(s.start, { month: 'short' })}</div>
                     <div className="font-display text-xl font-extrabold leading-none">{parseDateTime(s.start).getDate()}</div>
                   </div>
                   <div className="min-w-0 flex-1">
@@ -107,7 +107,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
                       <span className="font-bold">{s.type}</span> {statusBadge(s)}
                       {pastDue && v.isStaff && <Badge tone="crimson">Needs log</Badge>}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-brand-500">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-brand-500 dark:text-brand-300">
                       <span>{fmtDateTime(s.start)} · {s.durationMin} min</span>
                       <span className="inline-flex items-center gap-1"><Icon className="h-3.5 w-3.5" />{s.mode}</span>
                       {s.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{s.location}</span>}
@@ -120,7 +120,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
                     {pastDue && v.isStaff && s.status === 'scheduled' && <Btn size="sm" variant="accent" onClick={() => setLogging(s)}>Log session</Btn>}
                     {s.status === 'scheduled' && !pastDue && (
                       <>
-                        <a className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-600 ring-1 ring-inset ring-brand-200 hover:bg-brand-50" href={googleCalendarUrl(s, titleFor(s))} target="_blank" rel="noreferrer">
+                        <a className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-600 ring-1 ring-inset ring-brand-200 hover:bg-brand-50 dark:text-brand-200 dark:ring-brand-700 dark:hover:bg-brand-800" href={googleCalendarUrl(s, titleFor(s))} target="_blank" rel="noreferrer">
                           <ExternalLink className="h-3.5 w-3.5" />Google Cal
                         </a>
                         <Btn size="sm" variant="secondary" onClick={() => addToCal([s])} icon={<Download className="h-3.5 w-3.5" />}>.ics</Btn>
@@ -141,31 +141,31 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
         {past.length === 0 ? (
           <Empty title="No sessions yet" hint="After each session your coach will post hours, a summary and your next focus here." />
         ) : (
-          <ul className="divide-y divide-brand-50">
+          <ul className="divide-y divide-brand-50 dark:divide-brand-800">
             {past.map((s) => (
               <li key={s.id} className="px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold">{s.type}</span> {statusBadge(s)}
-                    <span className="text-xs text-brand-500">{fmtDateTime(s.start)}</span>
+                    <span className="text-xs text-brand-500 dark:text-brand-300">{fmtDateTime(s.start)}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     {(s.status === 'completed' || s.status === 'no-show') && <Badge tone="teal">{fmtHours(sessionHours(s))} hr logged</Badge>}
                     {v.isStaff && (s.status === 'completed' || s.status === 'no-show') && <Btn size="sm" variant="ghost" onClick={() => setLogging(s)}>Edit log</Btn>}
                   </div>
                 </div>
-                {s.cancelReason && <p className="mt-1 text-xs text-brand-500">Reason: {s.cancelReason}</p>}
-                {s.summary && <p className="mt-2 text-sm leading-relaxed text-brand-700">{s.summary}</p>}
+                {s.cancelReason && <p className="mt-1 text-xs text-brand-500 dark:text-brand-300">Reason: {s.cancelReason}</p>}
+                {s.summary && <p className="mt-2 text-sm leading-relaxed text-brand-700 dark:text-brand-200">{s.summary}</p>}
                 {s.nextFocus && (
-                  <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700"><span className="font-bold text-crimson-700">Next focus: </span>{s.nextFocus}</p>
+                  <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700 dark:bg-brand-800/70 dark:text-brand-100"><span className="font-bold text-crimson-700 dark:text-crimson-400">Next focus: </span>{s.nextFocus}</p>
                 )}
                 {v.isStaff && s.privateNotes && (
-                  <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-inset ring-amber-200"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span><span className="font-bold">Private: </span>{s.privateNotes}</span></p>
+                  <p className="mt-2 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-800"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span><span className="font-bold">Private: </span>{s.privateNotes}</span></p>
                 )}
                 {s.status === 'completed' && (
                   <div className="mt-2 flex items-center gap-2">
                     {s.clientRating ? (
-                      <><Stars value={s.clientRating} size={14} />{s.clientReflection && <span className="text-xs italic text-brand-500">"{s.clientReflection}"</span>}</>
+                      <><Stars value={s.clientRating} size={14} />{s.clientReflection && <span className="text-xs italic text-brand-500 dark:text-brand-300">"{s.clientReflection}"</span>}</>
                     ) : v.role === 'client' ? (
                       <Btn size="sm" variant="secondary" onClick={() => setRating(s)}>Rate this session</Btn>
                     ) : null}

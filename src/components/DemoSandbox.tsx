@@ -46,14 +46,14 @@ function SandboxBar() {
   // Signing out inside the sandbox just leaves it
   React.useEffect(() => { if (!auth) exitSandbox(); }, [auth]);
   return (
-    <div role="status" className="no-print sticky top-0 z-50 flex flex-wrap items-center gap-x-4 gap-y-2 bg-amber-100 px-4 py-2 text-sm text-amber-900">
+    <div role="status" className="no-print sticky top-0 z-50 flex flex-wrap items-center gap-x-4 gap-y-2 bg-amber-100 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
       <span className="flex items-center gap-1.5 font-extrabold"><FlaskConical className="h-4 w-4" />Demo sandbox — fictional data, nothing is saved</span>
       <label className="flex items-center gap-2 font-bold">
         View as
         <select
           value={auth?.id ?? ''}
           onChange={(e) => { window.location.hash = ''; signInAs('client', e.target.value); }}
-          className="rounded-md border border-amber-300 bg-white px-2 py-1 text-sm font-semibold"
+          className="rounded-md border border-amber-300 bg-white px-2 py-1 text-sm font-semibold dark:border-amber-700 dark:bg-brand-950 dark:text-brand-50"
         >
           {state.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>

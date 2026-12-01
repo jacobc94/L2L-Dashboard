@@ -1,6 +1,7 @@
 import React from 'react';
-import { Check, KeyRound, UserRound } from 'lucide-react';
+import { Check, KeyRound, Palette, UserRound } from 'lucide-react';
 import { Avatar, Badge, Btn, Card, CardHeader, Field, Input, PageHeader, Textarea } from '../components/ui';
+import { ThemeToggle, useTheme } from '../theme';
 import { ApiError, api } from '../api';
 import { useStore } from '../store';
 import { Client, Staff } from '../types';
@@ -25,12 +26,13 @@ export function ProfilePage() {
             <div className="flex items-center gap-3">
               <Avatar name={me.name} size={48} tone={isStaffRecord(me) && me.role === 'admin' ? 'crimson' : 'teal'} />
               <div className="min-w-0">
-                <p className="truncate font-display font-bold">{me.name}</p>
-                <p className="truncate text-xs text-brand-500">{me.title || (isStaffRecord(me) ? 'L2L team' : org?.name)}</p>
+                <p className="truncate font-display font-bold dark:text-brand-50">{me.name}</p>
+                <p className="truncate text-xs text-brand-500 dark:text-brand-300">{me.title || (isStaffRecord(me) ? 'L2L team' : org?.name)}</p>
                 <div className="mt-1.5"><Badge tone={isStaffRecord(me) && me.role === 'admin' ? 'crimson' : 'teal'}>{isStaffRecord(me) ? (me.role === 'admin' ? 'Admin' : 'Coach') : 'Client'}</Badge></div>
               </div>
             </div>
           </Card>
+          <AppearanceCard />
           {mode === 'cloud' && <PasscodeCard />}
         </div>
       </div>
@@ -38,8 +40,22 @@ export function ProfilePage() {
   );
 }
 
+function AppearanceCard() {
+  const { theme, resolvedTheme } = useTheme();
+  const note = theme === 'system' ? `Following your device (${resolvedTheme}).` : `Always using ${theme} mode.`;
+  return (
+    <Card>
+      <CardHeader title="Appearance" subtitle="Saved on this device" icon={<Palette className="h-5 w-5" />} />
+      <div className="space-y-2.5 p-5">
+        <ThemeToggle showLabels />
+        <p className="text-xs text-brand-500 dark:text-brand-300">{note}</p>
+      </div>
+    </Card>
+  );
+}
+
 function SavedNote({ show }: { show: boolean }) {
-  return show ? <span role="status" className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700"><Check className="h-4 w-4" /> Saved</span> : null;
+  return show ? <span role="status" className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400"><Check className="h-4 w-4" /> Saved</span> : null;
 }
 
 function useSavedFlash() {

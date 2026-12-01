@@ -53,14 +53,14 @@ export function StaffMessages({ selected }: { selected?: string }) {
       {rows.length === 0 ? <Card><Empty title="No conversations" icon={<MessageSquare className="h-9 w-9" />} /></Card> : (
         <div className="grid gap-5 md:grid-cols-[280px,1fr]">
           <Card className="max-h-[560px] overflow-y-auto">
-            <ul className="divide-y divide-brand-50">
+            <ul className="divide-y divide-brand-50 dark:divide-brand-800">
               {rows.map((e) => {
                 const m = last(e.id);
                 const unread = state.messages.filter((x) => x.engagementId === e.id && !x.readBy.includes(v.id)).length;
                 return (
-                  <li key={e.id}><button onClick={() => setSel(e.id)} className={cx('flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-brand-50', sel === e.id && 'bg-brand-50')}>
+                  <li key={e.id}><button onClick={() => setSel(e.id)} className={cx('flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-brand-50 dark:hover:bg-brand-800/60', sel === e.id && 'bg-brand-50 dark:bg-brand-800/80')}>
                     <Avatar name={dir.label(e)} size={34} />
-                    <div className="min-w-0 flex-1"><p className="flex items-center gap-2 truncate text-sm font-bold">{dir.label(e)}{unread > 0 && <Badge tone="crimson">{unread}</Badge>}</p><p className="truncate text-xs text-brand-500">{m ? m.text : 'No messages yet'}</p></div>
+                    <div className="min-w-0 flex-1"><p className="flex items-center gap-2 truncate text-sm font-bold">{dir.label(e)}{unread > 0 && <Badge tone="crimson">{unread}</Badge>}</p><p className="truncate text-xs text-brand-500 dark:text-brand-300">{m ? m.text : 'No messages yet'}</p></div>
                   </button></li>
                 );
               })}

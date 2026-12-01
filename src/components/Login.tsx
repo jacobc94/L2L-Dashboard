@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, ArrowRight, Info, KeyRound, Lock } from 'lucide-react';
 import { Btn, Field, Input, Logo } from './ui';
+import { ThemeToggle } from '../theme';
 import { useStore } from '../store';
 import { api, ApiError } from '../api';
 
@@ -55,12 +56,12 @@ export function Login() {
 
   const group = (title: string, items: Array<{ id: string; name: string; sub: string; role: 'admin' | 'coach' | 'client' }>) => (
     <div>
-      <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-brand-400">{title}</p>
+      <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-brand-400 dark:text-brand-300">{title}</p>
       <div className="flex flex-wrap gap-1.5">
         {items.map((i) => (
-          <button key={i.id} onClick={() => { signInAs(i.role, i.id); window.location.hash = i.role === 'client' ? '/home' : '/dashboard'; }} className="rounded-lg bg-white px-2.5 py-1.5 text-left text-xs ring-1 ring-inset ring-brand-200 transition hover:bg-brand-50 hover:ring-brand-400">
-            <span className="block font-bold text-brand-800">{i.name}</span>
-            <span className="block text-[10px] text-brand-400">{i.sub}</span>
+          <button key={i.id} onClick={() => { signInAs(i.role, i.id); window.location.hash = i.role === 'client' ? '/home' : '/dashboard'; }} className="rounded-lg bg-white px-2.5 py-1.5 text-left text-xs ring-1 ring-inset ring-brand-200 transition hover:bg-brand-50 hover:ring-brand-400 dark:bg-brand-900 dark:ring-brand-700 dark:hover:bg-brand-800 dark:hover:ring-brand-500">
+            <span className="block font-bold text-brand-800 dark:text-brand-50">{i.name}</span>
+            <span className="block text-[10px] text-brand-400 dark:text-brand-300">{i.sub}</span>
           </button>
         ))}
       </div>
@@ -93,13 +94,14 @@ export function Login() {
         <p className="relative text-xs text-brand-200">{state.settings.orgName} · {state.settings.phone}</p>
       </div>
 
-      <div className="flex items-center justify-center bg-sand-50 p-6 sm:p-12">
+      <div className="relative flex items-center justify-center bg-sand-50 p-6 dark:bg-brand-950 sm:p-12">
+        <div className="absolute right-4 top-4 sm:right-6 sm:top-6"><ThemeToggle /></div>
         <div className="w-full max-w-md">
-          <div className="mb-8 lg:hidden"><Logo className="h-10" /></div>
-          <h2 className="font-display text-2xl font-extrabold">{cloud ? heading : 'Sign in'}</h2>
-          <p className="mt-1 text-sm text-brand-500">{cloud ? sub : 'Sign in with the email we sent you.'}</p>
+          <div className="mb-8 inline-block rounded-lg bg-white px-3 py-1.5 lg:hidden"><Logo className="h-10" /></div>
+          <h2 className="font-display text-2xl font-extrabold dark:text-brand-50">{cloud ? heading : 'Sign in'}</h2>
+          <p className="mt-1 text-sm text-brand-500 dark:text-brand-300">{cloud ? sub : 'Sign in with the email we sent you.'}</p>
           {requested && view === 'request-reset' ? (
-            <p role="status" className="mt-6 rounded-lg bg-brand-50 p-4 text-sm text-brand-700">If an account exists for that email, we’ll attempt to send a reset link. If it doesn’t arrive, contact an administrator.</p>
+            <p role="status" className="mt-6 rounded-lg bg-brand-50 p-4 text-sm text-brand-700 dark:bg-brand-900 dark:text-brand-200">If an account exists for that email, we’ll attempt to send a reset link. If it doesn’t arrive, contact an administrator.</p>
           ) : <form onSubmit={submit} className="mt-6 space-y-4">
             {view === 'setup' && (
               <>
@@ -113,7 +115,7 @@ export function Login() {
               <Input type="password" autoComplete={view === 'signin' ? 'current-password' : 'new-password'} value={code} onChange={(e) => setCode(e.target.value)} required />
             </Field>}
             {view !== 'signin' && view !== 'request-reset' && <Field label="Confirm password"><Input type="password" autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} required /></Field>}
-            {error && <p role="alert" className="rounded-lg bg-crimson-50 p-3 text-sm font-semibold text-crimson-700">{error}</p>}
+            {error && <p role="alert" className="rounded-lg bg-crimson-50 p-3 text-sm font-semibold text-crimson-700 dark:bg-crimson-900/40 dark:text-crimson-300">{error}</p>}
             <Btn type="submit" variant="accent" className="w-full" disabled={busy} icon={view === 'signin' ? <Lock className="h-4 w-4" /> : <KeyRound className="h-4 w-4" />}>
               {busy ? 'One moment…' : view === 'signin' ? 'Sign in' : view === 'join' ? 'Create my account' : view === 'setup' ? 'Create admin account' : view === 'reset' ? 'Reset password' : 'Send reset link'}
             </Btn>
@@ -121,21 +123,21 @@ export function Login() {
 
           {cloud && (
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-              {view !== 'signin' && !needsBootstrap && <button className="font-bold text-crimson-700 hover:underline" onClick={() => { window.location.hash = ''; setView('signin'); setError(null); setRequested(false); }}>Back to sign in</button>}
-              {view === 'signin' && <button className="font-bold text-crimson-700 hover:underline" onClick={() => { setView('join'); setError(null); }}>Join with an invite code</button>}
-              {view === 'signin' && <button className="font-bold text-crimson-700 hover:underline" onClick={() => { setView('request-reset'); setError(null); }}>Forgot your password?</button>}
+              {view !== 'signin' && !needsBootstrap && <button className="font-bold text-crimson-700 hover:underline dark:text-crimson-400" onClick={() => { window.location.hash = ''; setView('signin'); setError(null); setRequested(false); }}>Back to sign in</button>}
+              {view === 'signin' && <button className="font-bold text-crimson-700 hover:underline dark:text-crimson-400" onClick={() => { setView('join'); setError(null); }}>Join with an invite code</button>}
+              {view === 'signin' && <button className="font-bold text-crimson-700 hover:underline dark:text-crimson-400" onClick={() => { setView('request-reset'); setError(null); }}>Forgot your password?</button>}
             </div>
           )}
 
           {!cloud && (
-            <div className="mt-8 rounded-2xl border border-dashed border-brand-200 bg-white/70 p-4">
-              <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-brand-600"><Info className="h-4 w-4 text-crimson-600" />Demo mode — jump in as anyone</p>
+            <div className="mt-8 rounded-2xl border border-dashed border-brand-200 bg-white/70 p-4 dark:border-brand-700 dark:bg-brand-900/70">
+              <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-200"><Info className="h-4 w-4 text-crimson-600 dark:text-crimson-400" />Demo mode — jump in as anyone</p>
               <div className="space-y-3">
                 {group('L2L admin', state.staff.filter((s) => s.role === 'admin').map((s) => ({ id: s.id, name: s.name, sub: 'Admin', role: 'admin' as const })))}
                 {group('L2L coach', state.staff.filter((s) => s.role === 'coach').map((s) => ({ id: s.id, name: s.name, sub: 'Coach', role: 'coach' as const })))}
                 {group('Client', state.clients.map((c) => ({ id: c.id, name: c.name, sub: state.orgs.find((o) => o.id === c.orgId)?.name ?? '', role: 'client' as const })))}
               </div>
-              <p className="mt-3 flex items-center gap-1 text-[11px] text-brand-400">All fictional data. <ArrowRight className="h-3 w-3" /> Deploy with the API for real sign-in.</p>
+              <p className="mt-3 flex items-center gap-1 text-[11px] text-brand-400 dark:text-brand-300">All fictional data. <ArrowRight className="h-3 w-3" /> Deploy with the API for real sign-in.</p>
             </div>
           )}
         </div>
@@ -146,11 +148,11 @@ export function Login() {
 
 export function SetupProblems({ problems }: { problems: string[] }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-sand-50 p-6">
-      <div className="w-full max-w-lg rounded-2xl border border-amber-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-2 text-amber-800"><AlertTriangle className="h-5 w-5" /><h1 className="font-display text-lg font-extrabold">The server isn't fully set up yet</h1></div>
-        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-brand-700">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
-        <p className="mt-4 text-sm text-brand-500">Follow the “Deploying with Cloudflare R2” steps in the README, then reload this page.</p>
+    <div className="flex min-h-screen items-center justify-center bg-sand-50 p-6 dark:bg-brand-950">
+      <div className="w-full max-w-lg rounded-2xl border border-amber-200 bg-white p-6 shadow-sm dark:border-amber-800 dark:bg-brand-900">
+        <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300"><AlertTriangle className="h-5 w-5" /><h1 className="font-display text-lg font-extrabold">The server isn't fully set up yet</h1></div>
+        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-brand-700 dark:text-brand-200">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        <p className="mt-4 text-sm text-brand-500 dark:text-brand-300">Follow the “Deploying with Cloudflare R2” steps in the README, then reload this page.</p>
       </div>
     </div>
   );
@@ -158,8 +160,8 @@ export function SetupProblems({ problems }: { problems: string[] }) {
 
 export function Loading() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-sand-50" role="status" aria-label="Loading">
-      <div className="flex items-center gap-3 text-brand-500"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-200 border-t-crimson-600" />Loading…</div>
+    <div className="flex min-h-screen items-center justify-center bg-sand-50 dark:bg-brand-950" role="status" aria-label="Loading">
+      <div className="flex items-center gap-3 text-brand-500 dark:text-brand-300"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-200 border-t-crimson-600 dark:border-brand-700 dark:border-t-crimson-500" />Loading…</div>
     </div>
   );
 }

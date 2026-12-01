@@ -3,11 +3,14 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import { Root } from './components/DemoSandbox';
 import { StoreProvider } from './store';
+import { ThemeProvider } from './theme';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <StoreProvider>
-      <Root />
-    </StoreProvider>
+    <ThemeProvider>
+      <StoreProvider>
+        <Root />
+      </StoreProvider>
+    </ThemeProvider>
   </StrictMode>
 );

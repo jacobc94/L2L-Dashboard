@@ -26,9 +26,9 @@ export function InviteModal({ person, onClose }: { person: { id: string; name: s
     <Modal title={person.joined ? `Reset password — ${person.name}` : `Invite ${person.name}`} onClose={onClose} footer={<Btn variant="secondary" onClick={onClose}>Done</Btn>}>
       {!result ? (
         <>
-          <p className="text-sm text-brand-600">{person.joined ? 'This creates a one-time code so they can choose a new password. Their current password keeps working until they use it.' : 'This creates a one-time invite code. They use it to choose their own password — you never see or set it.'}</p>
-          <p className="mt-2 text-sm text-brand-500">For <b>{person.email}</b>. The code works once and expires in 7 days.</p>
-          {error && <p role="alert" className="mt-3 rounded-lg bg-crimson-50 p-3 text-sm font-semibold text-crimson-700">{error}</p>}
+          <p className="text-sm text-brand-600 dark:text-brand-200">{person.joined ? 'This creates a one-time code so they can choose a new password. Their current password keeps working until they use it.' : 'This creates a one-time invite code. They use it to choose their own password — you never see or set it.'}</p>
+          <p className="mt-2 text-sm text-brand-500 dark:text-brand-300">For <b>{person.email}</b>. The code works once and expires in 7 days.</p>
+          {error && <p role="alert" className="mt-3 rounded-lg bg-crimson-50 p-3 text-sm font-semibold text-crimson-700 dark:bg-crimson-900/40 dark:text-crimson-300">{error}</p>}
           <div className="mt-5 flex flex-wrap gap-2">
             <Btn variant="accent" disabled={busy} onClick={() => create(false)}>Create invite</Btn>
             {canEmail && <Btn variant="secondary" disabled={busy} icon={<Mail className="h-4 w-4" />} onClick={() => create(true)}>Create & email it</Btn>}
@@ -39,13 +39,13 @@ export function InviteModal({ person, onClose }: { person: { id: string; name: s
           {result.emailed && <Badge tone="green">Emailed to {person.email}</Badge>}
           <div>
             <p className="label">Invite code (shown once)</p>
-            <div className="flex items-center gap-2"><code className="flex-1 rounded-lg bg-brand-50 px-3 py-2 font-mono text-lg font-bold tracking-widest">{result.code}</code><Btn variant="secondary" size="sm" icon={copied === 'code' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} onClick={() => copy('code')}>{copied === 'code' ? 'Copied' : 'Copy'}</Btn></div>
+            <div className="flex items-center gap-2"><code className="flex-1 rounded-lg bg-brand-50 px-3 py-2 font-mono text-lg font-bold tracking-widest dark:bg-brand-950 dark:text-brand-50">{result.code}</code><Btn variant="secondary" size="sm" icon={copied === 'code' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} onClick={() => copy('code')}>{copied === 'code' ? 'Copied' : 'Copy'}</Btn></div>
           </div>
           <div>
             <p className="label">Or send this link</p>
             <div className="flex items-center gap-2"><input readOnly aria-label="Invite link" className="field text-xs" value={result.link} onFocus={(e) => e.currentTarget.select()} /><Btn variant="secondary" size="sm" icon={copied === 'link' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} onClick={() => copy('link')}>{copied === 'link' ? 'Copied' : 'Copy'}</Btn></div>
           </div>
-          <p className="text-xs text-brand-400">Expires {new Date(result.expires).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}. Treat it like a password: send it privately.</p>
+          <p className="text-xs text-brand-400 dark:text-brand-300">Expires {new Date(result.expires).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}. Treat it like a password: send it privately.</p>
         </div>
       )}
     </Modal>
