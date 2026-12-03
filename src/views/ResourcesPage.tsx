@@ -28,11 +28,14 @@ export function ResourcesPage() {
                   <div className="flex items-start justify-between"><span className="rounded-lg bg-brand-50 p-2 text-crimson-600 dark:bg-brand-800 dark:text-crimson-400"><Icon className="h-5 w-5" /></span>{v.isAdmin && <button aria-label={`Delete ${r.title}`} className="text-brand-300 hover:text-crimson-600 dark:text-brand-500 dark:hover:text-crimson-400" onClick={() => mutate((d) => { d.resources = d.resources.filter((x) => x.id !== r.id); })}><Trash2 className="h-4 w-4" /></button>}</div>
                   <h3 className="mt-3 font-display text-[15px] font-bold leading-snug">{r.title}</h3>
                   <p className="mt-1 flex-1 text-sm text-brand-500 dark:text-brand-300">{r.description}</p>
-                  {r.url ? (
-                    <a className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-crimson-700 hover:underline dark:text-crimson-400" href={r.url} target="_blank" rel="noreferrer">Open <ExternalLink className="h-3.5 w-3.5" /></a>
-                  ) : (
-                    <button className="mt-4 self-start text-sm font-bold text-crimson-700 hover:underline dark:text-crimson-400" onClick={() => setOpen(r)}>View worksheet</button>
-                  )}
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {r.url && (
+                      <a className="inline-flex items-center gap-1.5 text-sm font-bold text-crimson-700 hover:underline dark:text-crimson-400" href={r.url} target="_blank" rel="noreferrer">Open <ExternalLink className="h-3.5 w-3.5" /></a>
+                    )}
+                    {r.body && (
+                      <button className="text-sm font-bold text-crimson-700 hover:underline dark:text-crimson-400" onClick={() => setOpen(r)}>View worksheet</button>
+                    )}
+                  </div>
                 </Card>
               );
             })}

@@ -16,7 +16,7 @@ const DEFAULT_MIN: Partial<Record<SessionType, number>> = { 'Check-in Call': 30,
 export function BookingModal({ engagement, existing, onClose, onDone }: { engagement: Engagement; existing?: Session; onClose: () => void; onDone?: (msg: string) => void }) {
   const { state, mutate } = useStore();
   const v = useViewer();
-  const coach = state.staff.find((s) => s.id === engagement.coachId)!;
+  const coach = state.staff.find((s) => s.id === engagement.coachId);
   const isTeam = engagement.type !== 'Executive Coaching';
 
   const [type, setType] = React.useState<SessionType>(existing?.type ?? (engagement.status === 'Pre-program' ? 'Kickoff' : isTeam && v.isStaff ? 'Team Session' : 'Coaching Session'));
@@ -31,22 +31,22 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
 
   // Existing session shouldn't block its own slot while rescheduling
   const others = React.useMemo(() => state.sessions.filter((s) => s.id !== existing?.id), [state.sessions, existing]);
-  const slots = React.useMemo(() => openSlots(coach, others, duration, state.settings), [coach, others, duration, state.settings]);
+  const slots = React.useMemo(() => (coach ? openSlots(coach, others, duration, state.settings) : []), [coach, others, duration, state.settings]);
   const days = React.useMemo(() => [...new Set(slots.map((s) => s.start.slice(0, 10)))], [slots]);
   const activeDay = day && days.includes(day) ? day : days[0];
   const daySlots = slots.filter((s) => s.start.slice(0, 10) === activeDay);
 
   const hours = summarizeHours(engagement, state.sessions.filter((s) => s.id !== existing?.id));
-  const over = duration / 60 > hours.unbooked + 1e-9;
+  const over = !existing && duration / 60 > hours.unbooked + 1e-9;
   const chosen = custom ? customVal : slot;
   const types = v.isStaff ? STAFF_TYPES : CLIENT_TYPES.filter((t) => t !== 'Kickoff' || engagement.status === 'Pre-program');
   const approval = v.role === 'client' && state.settings.requireApproval;
   const simple = v.role === 'client';
-  const coachFirst = coach.name.split(' ')[0];
+  const coachFirst = coach?.name.split(' ')[0] ?? 'your coach';
   const lengthLabel = duration >= 60 ? `${fmtHours(duration / 60)} hr` : `${duration} min`;
 
   const confirm = () => {
-    if (!chosen) return;
+    if (!chosen || !coach) return;
     let msg = '';
     mutate((d) => {
       if (existing) {
@@ -78,36 +78,32 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
         </>
       }
     >
-      {simple && (
+      {simple && !existing && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm dark:bg-brand-800/70">
-          <p className="text-brand-700 dark:text-brand-100">{existing ? <><b>{lengthLabel}</b> session</> : <><b>{type}</b> · {lengthLabel} · {mode}</>}</p>
+          <p className="text-brand-700 dark:text-brand-100"><b>{type}</b> · {lengthLabel} · {mode}</p>
           <button type="button" className="font-bold text-crimson-700 hover:underline dark:text-crimson-400" onClick={() => setDetails((d) => !d)}>{details ? 'Hide details' : 'Change details'}</button>
         </div>
       )}
-      {(!simple || details) && (
+      {!existing && (!simple || details) && (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
-            {!existing && (
-              <Field label="Session type">
-                <Select value={type} onChange={(e) => { const t = e.target.value as SessionType; setType(t); setDuration(DEFAULT_MIN[t] ?? state.settings.defaultSessionMinutes); setSlot(''); }}>
-                  {types.map((t) => <option key={t}>{t}</option>)}
-                </Select>
-              </Field>
-            )}
+            <Field label="Session type">
+              <Select value={type} onChange={(e) => { const t = e.target.value as SessionType; setType(t); setDuration(DEFAULT_MIN[t] ?? state.settings.defaultSessionMinutes); setSlot(''); }}>
+                {types.map((t) => <option key={t}>{t}</option>)}
+              </Select>
+            </Field>
             <Field label="Length">
               <Select value={duration} onChange={(e) => { setDuration(Number(e.target.value)); setSlot(''); }}>
                 {[30, 45, 60, 90, 120, 180].map((m) => <option key={m} value={m}>{m >= 60 ? `${fmtHours(m / 60)} hr` : `${m} min`}</option>)}
               </Select>
             </Field>
-            {!existing && (
-              <Field label="Format">
-                <Select value={mode} onChange={(e) => setMode(e.target.value as SessionMode)}>
-                  <option>Zoom</option><option>Phone</option><option>On-site</option>
-                </Select>
-              </Field>
-            )}
+            <Field label="Format">
+              <Select value={mode} onChange={(e) => setMode(e.target.value as SessionMode)}>
+                <option>Zoom</option><option>Phone</option><option>On-site</option>
+              </Select>
+            </Field>
           </div>
-          {mode === 'On-site' && !existing && (
+          {mode === 'On-site' && (
             <Field label="Location" className="mt-3"><Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Address or room" /></Field>
           )}
         </>
@@ -122,7 +118,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
 
       <div className="mt-5 flex items-center justify-between">
         <h4 className="font-display text-sm font-bold dark:text-brand-50">Pick a time with {coachFirst}</h4>
-        <span className="flex items-center gap-1 text-xs text-brand-400 dark:text-brand-300"><Clock className="h-3.5 w-3.5" />{coach.timezone}</span>
+        <span className="flex items-center gap-1 text-xs text-brand-400 dark:text-brand-300"><Clock className="h-3.5 w-3.5" />{coach?.timezone ?? state.settings.timezone}</span>
       </div>
 
       {!custom && (

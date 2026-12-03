@@ -144,9 +144,9 @@ export function RemindersPage() {
   const list = scope === 'all' && v.isAdmin ? reminders : myReminders;
 
   // Coaches only see mail addressed to their own clients (or themselves)
-  const visible = new Set<string>([v.person.email]);
-  engs.forEach((e) => e.clientIds.forEach((id) => { const c = state.clients.find((x) => x.id === id); if (c) visible.add(c.email); }));
-  const outbox = state.outbox.filter((o) => v.isAdmin || visible.has(o.toEmail));
+  const visible = new Set<string>([v.person.email.toLowerCase()]);
+  engs.forEach((e) => e.clientIds.forEach((id) => { const c = state.clients.find((x) => x.id === id); if (c) visible.add(c.email.toLowerCase()); }));
+  const outbox = state.outbox.filter((o) => v.isAdmin || visible.has(o.toEmail.toLowerCase()));
   const queued = outbox.filter((o) => o.status === 'queued');
   const sendAll = async () => {
     setSending(true); setSendMsg('');
@@ -261,6 +261,12 @@ function OutboxRow({ mail }: { mail: OutboxEmail }) {
 export function SettingsPage() {
   const { state, mutate, resetDemo, mode } = useStore();
   const [s, setS] = React.useState(state.settings);
+  const lastSettingsRef = React.useRef(state.settings);
+  React.useEffect(() => {
+    const prev = lastSettingsRef.current;
+    lastSettingsRef.current = state.settings;
+    setS((cur) => (JSON.stringify(cur) === JSON.stringify(prev) ? state.settings : cur));
+  }, [state.settings]);
   const [saved, setSaved] = React.useState(false);
   const [importMsg, setImportMsg] = React.useState('');
   const num = (k: 'bookingWindowDays' | 'minNoticeHours' | 'cancellationHours' | 'sessionReminderHours' | 'defaultSessionMinutes') => (

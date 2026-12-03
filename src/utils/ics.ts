@@ -2,7 +2,7 @@ import { Session } from '../types';
 import { addMinutes } from './dates';
 
 const stamp = (iso: string) => iso.replace(/[-:]/g, '') + '00';
-const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 
 /** Floating local times — calendar apps place them in the viewer's own timezone. */
 export function buildIcs(sessions: Session[], titleFor: (s: Session) => string, calName = 'L2L Coaching'): string {

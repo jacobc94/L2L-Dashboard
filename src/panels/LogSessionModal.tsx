@@ -21,7 +21,7 @@ export function LogSessionModal({ engagement, session, onClose }: { engagement: 
   const [type, setType] = React.useState<SessionType>('Coaching Session');
 
   const h = Number(hours);
-  const valid = Number.isFinite(h) && h >= 0 && h <= 12 && (session || when);
+  const valid = Number.isFinite(h) && h >= 0 && h <= 10 && (session || when);
 
   const save = () => {
     mutate((d) => {
@@ -60,7 +60,7 @@ export function LogSessionModal({ engagement, session, onClose }: { engagement: 
           </Select>
         </Field>
         <Field label="Hours to log" hint={outcome === 'no-show' ? 'Enter 0 to not charge the hours.' : 'Counts against the contract.'}>
-          <Input type="number" step="0.25" min="0" max="12" value={hours} onChange={(e) => setHours(e.target.value)} />
+          <Input type="number" step="0.25" min="0" max="10" value={hours} onChange={(e) => setHours(e.target.value)} />
         </Field>
       </div>
       <div className="mt-4 space-y-4">

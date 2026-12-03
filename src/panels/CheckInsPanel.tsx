@@ -21,7 +21,7 @@ export function CheckInsPanel({ engagement }: { engagement: Engagement }) {
 
   return (
     <div className="space-y-5">
-      {v.role === 'client' && engagement.status !== 'Completed' && <CheckInForm engagement={engagement} existing={thisWeek} open={open} />}
+      {v.role === 'client' && engagement.status === 'Active' && <CheckInForm engagement={engagement} existing={thisWeek} open={open} />}
       {v.isStaff && engagement.clientIds.length > 1 && (
         <Card>
           <CardHeader title="This week's participation" subtitle={`Week of ${fmtDate(wk)}`} />

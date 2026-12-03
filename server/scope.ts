@@ -25,8 +25,8 @@ export function sliceFor(raw: AppState, user: SessionUser): AppState {
   if (user.role === 'coach') {
     const mine = full.engagements.filter((e) => e.coachId === user.id);
     const ids = new Set(mine.map((e) => e.id));
-    const myEmails = new Set<string>([full.staff.find((s) => s.id === user.id)?.email ?? '']);
-    for (const e of mine) for (const cid of e.clientIds) { const c = full.clients.find((x) => x.id === cid); if (c) myEmails.add(c.email); }
+    const myEmails = new Set<string>([full.staff.find((s) => s.id === user.id)?.email.toLowerCase() ?? '']);
+    for (const e of mine) for (const cid of e.clientIds) { const c = full.clients.find((x) => x.id === cid); if (c) myEmails.add(c.email.toLowerCase()); }
     const inMine = <T extends { engagementId: string }>(rows: T[]) => rows.filter((r) => ids.has(r.engagementId));
     return {
       ...full,
@@ -34,7 +34,7 @@ export function sliceFor(raw: AppState, user: SessionUser): AppState {
       engagements: mine,
       preTasks: inMine(full.preTasks), contracts: inMine(full.contracts), sessions: inMine(full.sessions),
       checkIns: inMine(full.checkIns), actions: inMine(full.actions), messages: inMine(full.messages),
-      outbox: full.outbox.filter((o) => myEmails.has(o.toEmail)),
+      outbox: full.outbox.filter((o) => myEmails.has(o.toEmail.toLowerCase())),
     };
   }
 

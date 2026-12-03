@@ -93,7 +93,7 @@ function NewEngagementModal({ onClose }: { onClose: () => void }) {
   const [type, setType] = React.useState<EngagementType>('Executive Coaching');
   const [orgId, setOrgId] = React.useState(state.orgs[0]?.id ?? '');
   const [picked, setPicked] = React.useState<string[]>([]);
-  const [coachId, setCoachId] = React.useState(v.role === 'coach' ? v.id : state.staff.find((s) => s.availability.length)?.id ?? state.staff[0].id);
+  const [coachId, setCoachId] = React.useState(v.role === 'coach' ? v.id : state.staff.find((s) => s.availability.length)?.id ?? state.staff[0]?.id ?? '');
   const [start, setStart] = React.useState(addDays(todayIso(), 14));
   const [months, setMonths] = React.useState(6);
   const [hours, setHours] = React.useState(type === 'Executive Coaching' ? 16 : 24);

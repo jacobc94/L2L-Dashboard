@@ -40,7 +40,7 @@ export function ClientHome() {
   const [notice, setNotice] = React.useState<string | null>(null);
   if (!e) return <><PageHeader title={`Welcome, ${v.name.split(' ')[0]}`} /><NoProgram /></>;
 
-  const coach = dir.staff(e.coachId)!;
+  const coach = dir.staff(e.coachId);
   const hours = summarizeHours(e, state.sessions);
   const now = nowIso();
   const next = state.sessions.filter((s) => s.engagementId === e.id && (s.status === 'scheduled' || s.status === 'requested') && s.start >= now).sort((a, b) => a.start.localeCompare(b.start))[0];
@@ -57,7 +57,7 @@ export function ClientHome() {
     <>
       <PageHeader
         title={`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}, ${v.name.split(' ')[0]}`}
-        subtitle={<>{e.title} · coached by <b>{coach.name}</b></>}
+        subtitle={<>{e.title}{coach ? <> · coached by <b>{coach.name}</b></> : null}</>}
         actions={<Badge tone={e.status === 'Active' ? 'green' : e.status === 'Pre-program' ? 'amber' : 'blue'}>{STATUS_LABEL[e.status]}</Badge>}
       />
 
@@ -95,7 +95,7 @@ export function ClientHome() {
                       {next.location && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{next.location}</span>}
                     </p>
                   </div>
-                  {next.status === 'requested' ? <Badge tone="amber">Awaiting {coach.name.split(' ')[0]}'s confirmation</Badge> : hoursAway < 24 ? <Badge tone="crimson">Coming up soon</Badge> : <Badge tone="green">Confirmed</Badge>}
+                  {next.status === 'requested' ? <Badge tone="amber">Awaiting {coach?.name.split(' ')[0] ?? 'coach'}'s confirmation</Badge> : hoursAway < 24 ? <Badge tone="crimson">Coming up soon</Badge> : <Badge tone="green">Confirmed</Badge>}
                 </div>
               ) : <p className="mt-1 font-display text-xl font-bold">Nothing booked yet</p>}
             </div>

@@ -7,6 +7,7 @@ import { buildDigest, deriveReminders, queueDueEmails, queueWeeklyDigests, remin
 import { bookSession, removeStaff, logSession, maybeActivate, setTaskDone, signContract, submitCheckIn, createEngagementScaffold } from '../utils/actions';
 import { renderContract } from '../utils/contractText';
 import { quickbooksInvoiceRows } from '../utils/quickbooks';
+import { buildIcs } from '../utils/ics';
 import { AppState } from '../types';
 
 // Wednesday 4 Nov 2026, 10:00 local
@@ -205,5 +206,18 @@ describe('quickbooks export', () => {
     expect(rows[0][9]).toBe(100);
     expect(rows[0][8]).toBe(sameMonth.reduce((t, x) => t + (x.loggedHours ?? x.durationMin / 60), 0));
     expect(rows[0][10]).toBe((rows[0][8] as number) * 100);
+  });
+});
+
+describe('ics export', () => {
+  it('escapes semicolons, commas, backslashes, and newlines per RFC 5545', () => {
+    const ics = buildIcs(
+      [{ id: 's1', engagementId: 'e1', coachId: 'c1', type: 'Coaching Session', mode: 'Zoom', start: '2026-11-05T10:00', durationMin: 60, status: 'scheduled', summary: 'Line 1; with, comma\\slash\nLine 2' }],
+      () => 'Session; A, B',
+      'Cal; Name'
+    );
+    expect(ics).toContain('X-WR-CALNAME:Cal\\; Name');
+    expect(ics).toContain('SUMMARY:Session\\; A\\, B');
+    expect(ics).toContain('DESCRIPTION:Coaching Session (Zoom)\\nLine 1\\; with\\, comma\\\\slash\\nLine 2');
   });
 });

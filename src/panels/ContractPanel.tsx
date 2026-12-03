@@ -142,12 +142,17 @@ function EditContractModal({ contract, onClose }: { contract: Contract; onClose:
   const { mutate } = useStore();
   const [f, setF] = React.useState({ ...contract, fee: contract.fee ?? ('' as number | '') });
   const set = (k: keyof typeof f, val: unknown) => setF((p) => ({ ...p, [k]: val }));
+  const totalHours = Number(f.totalHours);
+  const cancelHours = Number(f.cancellationHours);
+  const feeNum = f.fee === '' ? 0 : Number(f.fee);
+  const badDates = Boolean(f.startDate && f.endDate && f.endDate < f.startDate);
+  const valid = f.title.trim().length > 0 && Number.isFinite(totalHours) && totalHours >= 0 && Number.isFinite(cancelHours) && cancelHours >= 0 && Number.isFinite(feeNum) && feeNum >= 0 && Boolean(f.startDate) && Boolean(f.endDate) && !badDates;
   return (
-    <Modal title="Edit agreement" wide onClose={onClose} footer={<><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="accent" onClick={() => {
+    <Modal title="Edit agreement" wide onClose={onClose} footer={<><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="accent" disabled={!valid} onClick={() => {
       mutate((d) => {
         const c = d.contracts.find((x) => x.id === contract.id);
         if (!c) return;
-        Object.assign(c, { title: f.title, totalHours: Number(f.totalHours), fee: f.fee === '' ? undefined : Number(f.fee), billingNote: f.billingNote, startDate: f.startDate, endDate: f.endDate, cancellationHours: Number(f.cancellationHours), additionalTerms: f.additionalTerms });
+        Object.assign(c, { title: f.title.trim(), totalHours, fee: f.fee === '' ? undefined : feeNum, billingNote: f.billingNote, startDate: f.startDate, endDate: f.endDate, cancellationHours: cancelHours, additionalTerms: f.additionalTerms });
         // Keep the engagement's hours in step with what was agreed
         const e = d.engagements.find((x) => x.id === c.engagementId);
         if (e) { e.contractedHours = c.totalHours; e.startDate = c.startDate; e.endDate = c.endDate; }
@@ -159,7 +164,7 @@ function EditContractModal({ contract, onClose }: { contract: Contract; onClose:
         <Field label="Contracted hours"><Input type="number" step="0.5" min="0" value={f.totalHours} onChange={(e) => set('totalHours', e.target.value)} /></Field>
         <Field label="Late-cancel notice (hours)"><Input type="number" min="0" value={f.cancellationHours} onChange={(e) => set('cancellationHours', e.target.value)} /></Field>
         <Field label="Start date"><Input type="date" value={f.startDate} onChange={(e) => set('startDate', e.target.value)} /></Field>
-        <Field label="End date"><Input type="date" value={f.endDate} onChange={(e) => set('endDate', e.target.value)} /></Field>
+        <Field label="End date" hint={badDates ? 'End date must be on or after start date.' : undefined}><Input type="date" value={f.endDate} onChange={(e) => set('endDate', e.target.value)} /></Field>
         <Field label="Fee ($, optional)"><Input type="number" min="0" value={f.fee} onChange={(e) => set('fee', e.target.value)} /></Field>
         <Field label="Billing note"><Input value={f.billingNote ?? ''} onChange={(e) => set('billingNote', e.target.value)} placeholder="e.g. Invoiced monthly" /></Field>
         <Field label="Additional terms" className="sm:col-span-2" hint="Appended after the standard terms. Edit the standard terms in Settings."><Textarea rows={4} value={f.additionalTerms} onChange={(e) => set('additionalTerms', e.target.value)} /></Field>

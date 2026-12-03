@@ -66,14 +66,14 @@ export async function applyChanges(env: Env, user: SessionUser, rawChanges: unkn
     const f = (await readJson<EngagementFile | null>(b, db.engagementKey(id), null)).data;
     if (f) current.set(id, f);
   }));
-  const sessionsExcept = (id: string) => [...current.entries()].filter(([k]) => k !== id).flatMap(([, f]) => f.sessions);
+  const next = new Map(current);
+  const sessionsExcept = (id: string) => [...next.entries()].filter(([k]) => k !== id).flatMap(([, f]) => f.sessions);
 
   try {
     // ── Phase 1: dry run everything ──
     // Directory first: new people must exist before engagements can reference them
     const dirResult = dirChanges.length ? applyDirectoryChanges(dir, dirChanges, base([])) : null;
     const dir2 = dirResult?.dir ?? dir;
-    const next = new Map(current);
     for (const [id, chs] of byEngagement) {
       const res = applyEngagementChanges(current.get(id) ?? null, chs, base(sessionsExcept(id), dir2));
       if (res) next.set(id, res);

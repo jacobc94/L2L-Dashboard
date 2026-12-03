@@ -8,6 +8,7 @@ import { hashSecret } from './crypto';
 import { loadFullState } from './db';
 import { FakeR2 } from './fakeR2';
 import { handle } from './routes';
+import { sliceFor } from './scope';
 import type { Env, UsersFile } from './types';
 
 const PASS = 'correct horse battery';
@@ -728,5 +729,16 @@ describe('storage layout', () => {
   it('never puts credentials in the data files the browser can receive', async () => {
     const full = await loadFullState(bucket, STATE_VERSION);
     expect(JSON.stringify(full)).not.toMatch(/"hash"|"salt"|passcode/);
+  });
+
+  it('matches coach outbox emails case-insensitively in sliceFor', async () => {
+    const full = await loadFullState(bucket, STATE_VERSION);
+    const coach = full!.staff.find((s) => s.role === 'coach')!;
+    full!.outbox.push({
+      id: 'em_case', kind: 'custom', toName: coach.name, toEmail: coach.email.toUpperCase(),
+      subject: 'Hi', body: 'Test', createdAt: '2026-11-04T10:00', status: 'queued',
+    });
+    const sliced = sliceFor(full!, { id: coach.id, role: 'coach' });
+    expect(sliced.outbox.some((o) => o.id === 'em_case')).toBe(true);
   });
 });

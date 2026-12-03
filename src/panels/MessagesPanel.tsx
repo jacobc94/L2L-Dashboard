@@ -13,11 +13,16 @@ export function MessagesPanel({ engagement, height = 'max-h-[460px]' }: { engage
   const [text, setText] = React.useState('');
   const endRef = React.useRef<HTMLDivElement>(null);
   const thread = state.messages.filter((m) => m.engagementId === engagement.id).sort((a, b) => a.at.localeCompare(b.at));
-  const unread = thread.filter((m) => !m.readBy.includes(v.id)).length;
+  const unreadIds = thread.filter((m) => !m.readBy.includes(v.id)).map((m) => m.id);
+  const unreadKey = `${engagement.id}:${unreadIds.join(',')}`;
+  const attemptedReadRef = React.useRef('');
 
   React.useEffect(() => {
-    if (unread > 0) mutate((d) => markThreadRead(d, engagement.id, v.id));
-  }, [unread, engagement.id, v.id, mutate]);
+    if (unreadIds.length > 0 && attemptedReadRef.current !== unreadKey) {
+      attemptedReadRef.current = unreadKey;
+      mutate((d) => markThreadRead(d, engagement.id, v.id));
+    }
+  }, [unreadIds.length, unreadKey, engagement.id, v.id, mutate]);
   React.useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [thread.length]);
 
   const send = () => {
