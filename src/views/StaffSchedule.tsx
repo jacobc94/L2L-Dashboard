@@ -19,7 +19,7 @@ export function SchedulePage() {
   const dir = useDirectory();
   const engs = useMyEngagements();
   const ids = new Set(engs.map((e) => e.id));
-  const coaches = state.staff.filter((s) => s.availability.length > 0 || s.id === v.id);
+  const coaches = state.staff.filter((s) => s.role === 'coach' || s.availability.length > 0 || s.id === v.id || state.engagements.some((e) => e.coachId === s.id));
   const [coachFilter, setCoachFilter] = React.useState<string>(v.isAdmin ? 'all' : v.id);
   const [view, setView] = React.useState<'week' | 'agenda'>(typeof window !== 'undefined' && window.innerWidth < 768 ? 'agenda' : 'week');
   const [wk, setWk] = React.useState(weekStart(todayIso()));
