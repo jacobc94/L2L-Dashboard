@@ -32,7 +32,7 @@ export function StaffDashboard() {
   return (
     <>
       <PageHeader title={`Hello, ${v.name.split(' ')[0]}`} subtitle={v.isAdmin ? 'Here is where the whole practice stands today.' : 'Here is what needs you today.'} />
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div data-tour="staff-stats" className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Active programs" value={active} sub={`${pre} getting started`} icon={<Briefcase className="h-4 w-4" />} />
         <Stat label="Sessions this week" value={thisWeek} sub={`${upcoming.filter((s) => s.status === 'requested').length} awaiting confirmation`} icon={<CalendarClock className="h-4 w-4" />} />
         <Stat label="Hours used (month)" value={fmtHours(monthHours)} sub="completed sessions" icon={<Clock className="h-4 w-4" />} />

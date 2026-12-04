@@ -59,6 +59,7 @@ interface StoreValue {
   resetPasscode: (v: { email: string; token: string; passcode: string }) => Promise<string | null>;
   signInAs: (role: Role, id: string) => void;
   signOut: () => void;
+  markTutorialSeen: () => void;
   mutate: (fn: (draft: AppState) => void) => void;
   resetDemo: () => void;
   refresh: () => Promise<void>;
@@ -266,6 +267,20 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
     } else persistDemoAuth(null);
   };
 
+  const markTutorialSeen = React.useCallback(() => {
+    setAuth((cur) => {
+      if (!cur || cur.tutorialSeen) return cur;
+      const next = { ...cur, tutorialSeen: true };
+      if (modeRef.current !== 'cloud' && !initial && typeof window !== 'undefined') {
+        try { window.localStorage.setItem(AUTH_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      }
+      return next;
+    });
+    if (modeRef.current === 'cloud') {
+      api('auth/tutorial', { method: 'POST', body: {} }).catch(() => undefined);
+    }
+  }, [initial]);
+
   const me: Staff | Client | null = auth
     ? auth.role === 'client'
       ? state.clients.find((c) => c.id === auth.id) ?? null
@@ -284,7 +299,7 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
     isAdmin, configProblems, needsBootstrap, canEmail,
     signIn, bootstrap, join, resetPasscode,
     signInAs: (role, id) => persistDemoAuth({ role, id }),
-    signOut, mutate,
+    signOut, markTutorialSeen, mutate,
     resetDemo: () => setState(buildSeed()),
     refresh: () => loadCloud(true),
     syncError, clearSyncError: () => setSyncError(null), saving,

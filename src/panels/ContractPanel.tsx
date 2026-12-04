@@ -25,7 +25,7 @@ export function ContractPanel({ engagement }: { engagement: Engagement }) {
 
   if (!contract) {
     return (
-      <Card>
+      <Card data-tour="contract-panel">
         <CardHeader title="Coaching agreement" icon={<FileSignature className="h-5 w-5" />} />
         <Empty
           title="No agreement yet"
@@ -48,14 +48,14 @@ export function ContractPanel({ engagement }: { engagement: Engagement }) {
 
   if (v.role === 'client' && contract.status === 'draft') {
     return (
-      <Card><CardHeader title="Coaching agreement" icon={<FileSignature className="h-5 w-5" />} />
+      <Card data-tour="contract-panel"><CardHeader title="Coaching agreement" icon={<FileSignature className="h-5 w-5" />} />
         <Empty title="Your agreement is being prepared" hint="You'll get a reminder as soon as it's ready to review and sign." icon={<FileSignature className="h-9 w-9" />} />
       </Card>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div data-tour="contract-panel" className="space-y-4">
       {canSign && (
         <div className="no-print flex items-start gap-3 rounded-2xl border border-crimson-200 bg-crimson-50 p-4">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-crimson-600" />

@@ -82,7 +82,7 @@ export function ClientHome() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
-          <Card className="overflow-hidden">
+          <Card data-tour="client-next-session" className="overflow-hidden">
             <div className="bg-brand-800 px-5 py-4 text-white">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-crimson-300">Next session</p>
               {next ? (
@@ -133,7 +133,7 @@ export function ClientHome() {
           </Card>
         </div>
 
-        <div className="space-y-5">
+        <div data-tour="client-side-cards" className="space-y-5">
           <Card className="p-5">
             <p className="text-[11px] font-bold uppercase tracking-wide text-brand-400">Coaching hours</p>
             <div className="mt-3 flex items-center gap-4">

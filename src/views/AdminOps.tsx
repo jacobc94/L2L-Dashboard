@@ -32,7 +32,7 @@ export function ContractsPage() {
   });
 
   return (
-    <>
+    <div data-tour="admin-contracts">
       <PageHeader title="Contracts" subtitle="Every coaching agreement and where it stands." />
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Drafts" value={count('draft')} /><Stat label="Awaiting signature" value={count('sent')} tone={count('sent') ? 'amber' : 'teal'} sub={pendingValue ? `$${pendingValue.toLocaleString()} pending` : undefined} />
@@ -60,7 +60,7 @@ export function ContractsPage() {
           </table>
         )}
       </Card>
-    </>
+    </div>
   );
 }
 
@@ -91,7 +91,7 @@ export function HoursPage() {
   const exportQb = () => downloadFile(`l2l-quickbooks-invoices-${month}.csv`, toCsv([QB_HEADER, ...quickbooksInvoiceRows(state, ledger.filter((s) => s.status === 'completed' || s.loggedHours), month)]), 'text/csv');
 
   return (
-    <>
+    <div data-tour="admin-hours">
       <PageHeader title={v.isAdmin ? 'Hours & Billing' : 'Hours'} subtitle="Contracted vs. used hours, and a ledger you can export for invoicing." actions={<div className="flex items-center gap-2">{coachesAny && <div className="inline-flex rounded-lg bg-brand-50 p-0.5 dark:bg-brand-950">{(['all', 'mine'] as const).map((k) => <button key={k} onClick={() => setScope(k)} aria-pressed={scope === k} className={cx('rounded-md px-3 py-1 text-xs font-bold', scope === k ? 'bg-white shadow-sm dark:bg-brand-800 dark:text-brand-50' : 'text-brand-400 dark:text-brand-300')}>{k === 'all' ? 'Everyone' : 'My coaching'}</button>)}</div>}<Btn variant="secondary" icon={<Download className="h-4 w-4" />} onClick={exportCsv}>Export ledger CSV</Btn>{v.isAdmin && <><Btn variant="secondary" icon={<Download className="h-4 w-4" />} disabled={month === 'all'} title={month === 'all' ? 'Pick a month in the session ledger first' : 'One invoice per program for the selected month'} onClick={exportQb}>QuickBooks invoices CSV</Btn><a className="inline-flex items-center gap-1 text-xs font-bold text-brand-500 hover:text-crimson-700 dark:text-brand-300 dark:hover:text-crimson-400" href="https://qbo.intuit.com/app/invoice" target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />Open QuickBooks</a></>}</div>} />
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Contracted hours" value={fmtHours(tot.contracted)} /><Stat label="Used" value={fmtHours(tot.used)} sub={tot.contracted ? `${Math.round((tot.used / tot.contracted) * 100)}% of contracted` : undefined} /><Stat label="Scheduled" value={fmtHours(tot.sched)} /><Stat label="Signed contract value" value={`$${tot.fee.toLocaleString()}`} sub="from signed agreements" />
@@ -125,7 +125,7 @@ export function HoursPage() {
           </table>
         )}
       </Card>
-    </>
+    </div>
   );
 }
 
@@ -160,7 +160,7 @@ export function RemindersPage() {
   };
 
   return (
-    <>
+    <div data-tour="admin-reminders">
       <PageHeader title={v.isAdmin ? 'Reminders & Email' : 'Reminders'} subtitle="What the portal is nudging people about, and the emails waiting to go out." />
       <div className="mb-5 border-b border-brand-100"><Tabs<RTab> value={tab} onChange={setTab} tabs={[{ id: 'reminders', label: 'Reminders', badge: list.filter((r) => r.severity !== 'info').length }, { id: 'outbox', label: 'Email outbox', badge: queued.length }]} /></div>
 
@@ -209,7 +209,7 @@ export function RemindersPage() {
           </Card>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -287,7 +287,7 @@ export function SettingsPage() {
   };
 
   return (
-    <>
+    <div data-tour="admin-settings-rules">
       <PageHeader title="Settings" subtitle="Practice details, booking rules, reminders and contract terms." actions={<><Btn variant="accent" onClick={() => { mutate((d) => { d.settings = s; }); setSaved(true); setTimeout(() => setSaved(false), 3000); }}>Save settings</Btn>{saved && <span role="status" className="text-sm font-semibold text-emerald-700">Saved</span>}</>} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card><CardHeader title="Practice" /><div className="grid gap-4 p-5">
@@ -334,7 +334,7 @@ export function SettingsPage() {
         </div>
       </Card>
       )}
-    </>
+    </div>
   );
 }
 

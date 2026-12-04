@@ -17,7 +17,7 @@ export function PhaseTracker({ engagement, editable = false }: { engagement: Eng
   const { mutate } = useStore();
   const idx = PHASES.findIndex((p) => p.id === engagement.phase);
   return (
-    <Card>
+    <Card data-tour="phase-tracker">
       <CardHeader title="Your journey" subtitle="The L2L Link 2 Leadership framework" icon={<Target className="h-5 w-5" />} />
       <ol className="grid gap-3 p-5 sm:grid-cols-4">
         {PHASES.map((p, i) => {

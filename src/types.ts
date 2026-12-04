@@ -326,6 +326,8 @@ export interface AppState {
 export interface AuthSession {
   role: Role;
   id: string;
+  /** True once this account has seen or dismissed the first-login tutorial */
+  tutorialSeen?: boolean;
 }
 
 export type Severity = 'info' | 'warn' | 'urgent';

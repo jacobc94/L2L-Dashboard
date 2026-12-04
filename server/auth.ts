@@ -95,7 +95,7 @@ export async function getSession(request: Request, env: Env): Promise<SessionUse
   if (!p || p.exp < Date.now() / 1000) return null;
   const user = (await db.users(env.L2L_BUCKET)).data[p.u];
   if (!user || user.sv !== p.sv || !user.hash) return null;
-  return { id: user.id, role: user.role };
+  return { id: user.id, role: user.role, tutorialSeen: !!user.tutorialSeenAt };
 }
 
 export async function requireUser(request: Request, env: Env): Promise<SessionUser> {
@@ -157,7 +157,7 @@ export async function bootstrap(request: Request, env: Env) {
     staff: [{ id, name, title: 'Admin', email, role: 'admin', availability: [], timezone: 'Pacific Time' }],
     orgs: [], clients: [], resources: DEFAULT_RESOURCES,
   }), { httpMetadata: { contentType: 'application/json' }, onlyIf: { etagDoesNotMatch: '*' } });
-  return json({ ok: true, user: { id, role: 'admin' } }, 200, { 'Set-Cookie': await setSessionCookie(request, env, created) });
+  return json({ ok: true, user: { id, role: 'admin', tutorialSeen: false } }, 200, { 'Set-Cookie': await setSessionCookie(request, env, created) });
 }
 
 export async function login(request: Request, env: Env) {
@@ -180,7 +180,7 @@ export async function login(request: Request, env: Env) {
     throw new HttpError(401, GENERIC_LOGIN_ERROR);
   }
   await clearFailures(b, 'u', email);
-  return json({ ok: true, user: { id: user.id, role: user.role } }, 200, { 'Set-Cookie': await setSessionCookie(request, env, user) });
+  return json({ ok: true, user: { id: user.id, role: user.role, tutorialSeen: !!user.tutorialSeenAt } }, 200, { 'Set-Cookie': await setSessionCookie(request, env, user) });
 }
 
 export async function logout(request: Request) {
@@ -286,7 +286,7 @@ export async function resetPasscode(request: Request, env: Env) {
   });
   if (!updated) throw new HttpError(400, 'That reset link is invalid or expired.');
   await clearFailures(b, 'u', email);
-  return json({ ok: true, user: { id: updated.id, role: updated.role } }, 200, { 'Set-Cookie': await setSessionCookie(request, env, updated) });
+  return json({ ok: true, user: { id: updated.id, role: updated.role, tutorialSeen: !!updated.tutorialSeenAt } }, 200, { 'Set-Cookie': await setSessionCookie(request, env, updated) });
 }
 
 export async function join(request: Request, env: Env) {
@@ -318,7 +318,7 @@ export async function join(request: Request, env: Env) {
   });
   if (!updated) return bad();
   await clearFailures(b, 'u', email);
-  return json({ ok: true, user: { id: updated.id, role: updated.role } }, 200, { 'Set-Cookie': await setSessionCookie(request, env, updated) });
+  return json({ ok: true, user: { id: updated.id, role: updated.role, tutorialSeen: !!updated.tutorialSeenAt } }, 200, { 'Set-Cookie': await setSessionCookie(request, env, updated) });
 }
 
 export async function changePasscode(request: Request, env: Env, actor: SessionUser) {
@@ -341,6 +341,18 @@ export async function changePasscode(request: Request, env: Env, actor: SessionU
     return { ...u };
   });
   return json({ ok: true }, 200, { 'Set-Cookie': await setSessionCookie(request, env, updated) });
+}
+
+/** Records that this user has completed or dismissed the first-login tutorial. */
+export async function markTutorialSeen(request: Request, env: Env, actor: SessionUser) {
+  assertSameOriginWrite(request);
+  const b = bucketOf(env);
+  const at = new Date().toISOString();
+  await db.updateUsers(b, (all) => {
+    const u = all[actor.id];
+    if (u && !u.tutorialSeenAt) u.tutorialSeenAt = at;
+  });
+  return json({ ok: true, tutorialSeen: true });
 }
 
 /** Keeps the credential file in step with staff/client records (never touches passcodes). */

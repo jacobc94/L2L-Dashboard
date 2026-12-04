@@ -16,7 +16,7 @@ export function CheckInsInbox() {
   const all = state.checkIns.filter((c) => ids.has(c.engagementId)).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   const list = f === 'reply' ? all.filter((c) => !c.coachResponse) : all;
   return (
-    <>
+    <div data-tour="staff-checkins-inbox">
       <PageHeader title="Weekly check-ins" subtitle="Read what clients shared this week and reply." actions={<Segmented value={f} onChange={setF} options={[{ id: 'reply', label: `Needs reply (${all.filter((c) => !c.coachResponse).length})` }, { id: 'all', label: 'All' }]} />} />
       {list.length === 0 ? <Card><Empty title={f === 'reply' ? 'All caught up' : 'No check-ins yet'} hint={f === 'reply' ? 'Every check-in has a reply.' : undefined} icon={<Inbox className="h-9 w-9" />} /></Card> : (
         <div className="space-y-4">
@@ -34,7 +34,7 @@ export function CheckInsInbox() {
           })}
         </div>
       )}
-    </>
+    </div>
   );
 }
 

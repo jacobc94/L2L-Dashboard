@@ -148,7 +148,7 @@ function AvailabilityEditor({ staffList, initialId }: { staffList: Staff[]; init
   const valid = draft.end > draft.start;
   const update = (fn: (s: Staff) => void) => mutate((d) => { const t = d.staff.find((x) => x.id === person.id); if (t) fn(t); });
   return (
-    <Card className="mt-6">
+    <Card data-tour="schedule-availability" className="mt-6">
       <CardHeader title="Booking availability" subtitle="Clients can only book inside these windows (minus anything already on the calendar)." icon={<Clock className="h-5 w-5" />}
         action={staffList.length > 1 && <Select className="w-auto" aria-label="Staff member" value={who} onChange={(e) => setWho(e.target.value)}>{staffList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>} />
       <div className="p-5">

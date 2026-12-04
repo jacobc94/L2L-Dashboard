@@ -33,7 +33,7 @@ export function EngagementsList() {
   const counts = (s: Engagement['status']) => engs.filter((e) => e.status === s).length;
 
   return (
-    <>
+    <div data-tour="engagements-list">
       <PageHeader
         title={v.isAdmin ? 'Programs' : 'My Clients'}
         subtitle="Every coaching program, from getting started through completion."
@@ -83,7 +83,7 @@ export function EngagementsList() {
         </div>
       )}
       {creating && <NewEngagementModal onClose={() => setCreating(false)} />}
-    </>
+    </div>
   );
 }
 
@@ -162,35 +162,37 @@ export function EngagementWorkspace({ id, tab }: { id: string; tab?: string }) {
   return (
     <>
       <button onClick={() => go('/engagements')} className="mb-3 inline-flex items-center gap-1 text-sm font-bold text-brand-500 hover:text-brand-800"><ArrowLeft className="h-4 w-4" />All programs</button>
-      <PageHeader
-        title={dir.label(e)}
-        subtitle={<>{dir.org(e.orgId)?.name} · {e.type} · {fmtDate(e.startDate)} – {fmtDate(e.endDate, { month: 'short', day: 'numeric', year: 'numeric' })}</>}
-        actions={<>
-          <Badge tone={STATUS_TONE[e.status]}>{STATUS_LABEL[e.status]}</Badge>
-          {e.status === 'Pre-program' && <Btn size="sm" icon={<Play className="h-3.5 w-3.5" />} onClick={() => set((x) => { x.status = 'Active'; })}>Start program</Btn>}
-          {e.status === 'Active' && <Btn size="sm" variant="secondary" icon={<Pause className="h-3.5 w-3.5" />} onClick={() => set((x) => { x.status = 'Paused'; })}>Pause</Btn>}
-          {e.status === 'Paused' && <Btn size="sm" icon={<Play className="h-3.5 w-3.5" />} onClick={() => set((x) => { x.status = 'Active'; })}>Resume</Btn>}
-          {(e.status === 'Active' || e.status === 'Paused') && <Btn size="sm" variant="secondary" icon={<CheckCheck className="h-3.5 w-3.5" />} onClick={() => { if (window.confirm('Mark this program complete? The client will be asked for feedback.')) mutate((d) => completeEngagement(d, e.id)); }}>Complete</Btn>}
-        </>}
-      />
-      <div className="mb-5 border-b border-brand-100">
-        <Tabs<Tab>
-          value={active}
-          onChange={(t) => go(`/engagements/${e.id}${t === 'overview' ? '' : '/' + t}`)}
-          tabs={[
-            { id: 'overview', label: 'Overview' },
-            { id: 'program', label: 'Getting started' },
-            { id: 'contract', label: 'Contract', badge: contract?.status === 'draft' || contract?.status === 'sent' ? 1 : undefined },
-            { id: 'sessions', label: 'Sessions & hours' },
-            { id: 'checkins', label: 'Check-ins', badge: awaiting },
-            { id: 'actions', label: 'Actions' },
-            { id: 'messages', label: 'Messages', badge: unread },
-          ]}
+      <div data-tour="workspace-header">
+        <PageHeader
+          title={dir.label(e)}
+          subtitle={<>{dir.org(e.orgId)?.name} · {e.type} · {fmtDate(e.startDate)} – {fmtDate(e.endDate, { month: 'short', day: 'numeric', year: 'numeric' })}</>}
+          actions={<>
+            <Badge tone={STATUS_TONE[e.status]}>{STATUS_LABEL[e.status]}</Badge>
+            {e.status === 'Pre-program' && <Btn size="sm" icon={<Play className="h-3.5 w-3.5" />} onClick={() => set((x) => { x.status = 'Active'; })}>Start program</Btn>}
+            {e.status === 'Active' && <Btn size="sm" variant="secondary" icon={<Pause className="h-3.5 w-3.5" />} onClick={() => set((x) => { x.status = 'Paused'; })}>Pause</Btn>}
+            {e.status === 'Paused' && <Btn size="sm" icon={<Play className="h-3.5 w-3.5" />} onClick={() => set((x) => { x.status = 'Active'; })}>Resume</Btn>}
+            {(e.status === 'Active' || e.status === 'Paused') && <Btn size="sm" variant="secondary" icon={<CheckCheck className="h-3.5 w-3.5" />} onClick={() => { if (window.confirm('Mark this program complete? The client will be asked for feedback.')) mutate((d) => completeEngagement(d, e.id)); }}>Complete</Btn>}
+          </>}
         />
+        <div className="mb-5 border-b border-brand-100">
+          <Tabs<Tab>
+            value={active}
+            onChange={(t) => go(`/engagements/${e.id}${t === 'overview' ? '' : '/' + t}`)}
+            tabs={[
+              { id: 'overview', label: 'Overview' },
+              { id: 'program', label: 'Getting started' },
+              { id: 'contract', label: 'Contract', badge: contract?.status === 'draft' || contract?.status === 'sent' ? 1 : undefined },
+              { id: 'sessions', label: 'Sessions & hours' },
+              { id: 'checkins', label: 'Check-ins', badge: awaiting },
+              { id: 'actions', label: 'Actions' },
+              { id: 'messages', label: 'Messages', badge: unread },
+            ]}
+          />
+        </div>
       </div>
 
       {active === 'overview' && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div data-tour="workspace-overview" className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <div className="space-y-5 lg:col-span-2">
             <CloseoutPanel engagement={e} />
             <PhaseTracker engagement={e} editable />

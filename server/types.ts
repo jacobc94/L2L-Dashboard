@@ -50,6 +50,8 @@ export interface UserCred {
   /** Bumped on passcode change so older cookies stop working */
   sv: number;
   createdAt: string;
+  /** Set when the user completes or dismisses the first-login tutorial */
+  tutorialSeenAt?: string;
 }
 export type UsersFile = Record<string, UserCred>;
 
@@ -76,6 +78,7 @@ export type OutboxFile = OutboxEmail[];
 export interface SessionUser {
   id: string;
   role: Role;
+  tutorialSeen?: boolean;
 }
 
 export type Collection =

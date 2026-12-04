@@ -15,7 +15,7 @@ export function ProfilePage() {
   if (!me) return null;
   const org = !isStaffRecord(me) ? state.orgs.find((o) => o.id === me.orgId) : undefined;
   return (
-    <>
+    <div data-tour="profile-page">
       <PageHeader title="My profile" subtitle="Keep your details current — your coach and the L2L team see these." />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_360px]">
         <div className="space-y-5">
@@ -36,7 +36,7 @@ export function ProfilePage() {
           {mode === 'cloud' && <PasscodeCard />}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

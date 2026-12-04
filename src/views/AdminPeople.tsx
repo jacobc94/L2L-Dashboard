@@ -15,7 +15,7 @@ export function PeoplePage() {
   const [editing, setEditing] = React.useState<Client | 'new' | null>(null);
   const [orgOpen, setOrgOpen] = React.useState<Organization | 'new' | null>(null);
   return (
-    <>
+    <div data-tour="admin-people">
       <PageHeader title="People" subtitle="Everyone who takes part in a program." actions={<><Btn variant="secondary" icon={<Building2 className="h-4 w-4" />} onClick={() => setOrgOpen('new')}>Add organization</Btn><Btn variant="accent" icon={<UserPlus className="h-4 w-4" />} onClick={() => setEditing('new')}>Add client</Btn></>} />
       <div className="space-y-5">
         {state.orgs.map((o) => {
@@ -48,7 +48,7 @@ export function PeoplePage() {
       {editing && <ClientModal client={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
       {orgOpen && <OrgModal org={orgOpen === 'new' ? undefined : orgOpen} onClose={() => setOrgOpen(null)} />}
       {inviting && <InviteModal person={inviting} onClose={() => setInviting(null)} />}
-    </>
+    </div>
   );
 }
 
@@ -115,7 +115,7 @@ export function TeamPage() {
   const [editing, setEditing] = React.useState<Staff | 'new' | null>(null);
   const [removing, setRemoving] = React.useState<Staff | null>(null);
   return (
-    <>
+    <div data-tour="admin-team">
       <PageHeader title="L2L Team" subtitle="Coaches and admins, their caseloads and availability." actions={<Btn variant="accent" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing('new')}>Add team member</Btn>} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {state.staff.map((s) => {
@@ -143,7 +143,7 @@ export function TeamPage() {
       {editing && <StaffModal staff={editing === 'new' ? undefined : editing} isSelf={editing !== 'new' && editing.id === me?.id} onClose={() => setEditing(null)} onRemove={editing !== 'new' && editing.id !== me?.id ? () => { setRemoving(editing as Staff); setEditing(null); } : undefined} />}
       {removing && <RemoveStaffModal person={removing} onClose={() => setRemoving(null)} />}
       {inviting && <InviteModal person={inviting} onClose={() => setInviting(null)} />}
-    </>
+    </div>
   );
 }
 

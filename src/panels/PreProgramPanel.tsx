@@ -25,7 +25,7 @@ export function PreProgramPanel({ engagement }: { engagement: Engagement }) {
   const ordered = [...tasks].sort((a, b) => Number(a.done) - Number(b.done) || (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9'));
 
   return (
-    <Card>
+    <Card data-tour="preprogram-panel">
       <CardHeader
         title="Getting started"
         subtitle={engagement.status === 'Pre-program' ? (daysToStart > 0 ? `Program starts in ${daysToStart} day${daysToStart === 1 ? '' : 's'} (${fmtDate(engagement.startDate)})` : 'Program starts soon') : `${done} of ${tasks.length} steps complete`}

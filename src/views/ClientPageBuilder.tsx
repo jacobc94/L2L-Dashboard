@@ -12,7 +12,7 @@ export function ClientPageBuilder() {
   const [clientId, setClientId] = React.useState('');
   const client = state.clients.find((c) => c.id === clientId);
   return (
-    <>
+    <div data-tour="admin-client-pages">
       <PageHeader title="What clients see" subtitle="Customize pages and check-in questions for each client." />
       <Card className="space-y-4 p-5">
         <Field label="Client">
@@ -23,7 +23,7 @@ export function ClientPageBuilder() {
         </Field>
       </Card>
       {client && <ClientEditor key={client.id} client={client} />}
-    </>
+    </div>
   );
 }
 

@@ -1,11 +1,12 @@
 import React from 'react';
 import {
-  Bell, BookOpen, CalendarDays, CheckSquare, Clock, FileSignature, HeartPulse, Home, LayoutDashboard, LogOut,
+  Bell, BookOpen, CalendarDays, CheckSquare, Clock, FileSignature, HeartPulse, HelpCircle, Home, LayoutDashboard, LogOut,
   FlaskConical, Mail, Menu, MessageSquare, Route, Settings, Users, Briefcase, X, Building2, FileText,
 } from 'lucide-react';
 import { enterSandbox } from './DemoSandbox';
 import { Avatar, Badge, Logo, SEVERITY_DOT, cx } from './ui';
 import { ThemeToggle } from '../theme';
+import { TutorialInitialState, TutorialProvider, useTutorial } from '../tutorial/Tutorial';
 import { go, useStore } from '../store';
 import { useMyEngagements, useViewer } from '../hooks';
 
@@ -56,8 +57,17 @@ export function useNav(): NavItem[] {
   ];
 }
 
-export function Shell({ active, children }: { active: string; children: React.ReactNode }) {
+export function Shell({ active, children, initialTutorial }: { active: string; children: React.ReactNode; initialTutorial?: TutorialInitialState }) {
+  return (
+    <TutorialProvider initialState={initialTutorial}>
+      <ShellInner active={active}>{children}</ShellInner>
+    </TutorialProvider>
+  );
+}
+
+function ShellInner({ active, children }: { active: string; children: React.ReactNode }) {
   const { signOut, myReminders, syncError, clearSyncError, saving, mode, isAdmin } = useStore();
+  const { openHub } = useTutorial();
   const v = useViewer();
   const nav = useNav();
   const [open, setOpen] = React.useState(false);
@@ -73,7 +83,7 @@ export function Shell({ active, children }: { active: string; children: React.Re
         <div className="inline-block rounded-lg bg-white px-3 py-1.5"><Logo className="h-8" /></div>
         <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-crimson-300">{roleLabel} portal</p>
       </div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4" aria-label="Main">
+      <nav data-tour="sidebar-nav" className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4" aria-label="Main">
         {nav.map((n) => (
           <a
             key={n.id}
@@ -89,16 +99,19 @@ export function Shell({ active, children }: { active: string; children: React.Re
       </nav>
       <div className="border-t border-white/10 p-3">
         {mode === 'cloud' && isAdmin && (
-          <button onClick={enterSandbox} className="mb-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-bold text-brand-100 hover:bg-white/10">
+          <button data-tour="sandbox-btn" onClick={enterSandbox} className="mb-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-bold text-brand-100 hover:bg-white/10">
             <FlaskConical className="h-[18px] w-[18px] text-brand-300" />Try the client view (demo)
           </button>
         )}
-        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+        <div data-tour="profile-area" className="flex items-center gap-1.5 rounded-lg px-2 py-2">
           <a href="#/profile" title="My profile" aria-current={active === 'profile' ? 'page' : undefined} className={cx('flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 -m-1 hover:bg-white/10', active === 'profile' && 'bg-white/10')}>
             <Avatar name={v.name} tone="crimson" />
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-white">{v.name}</span><span className="block truncate text-xs text-brand-300">{roleLabel} · My profile</span></span>
           </a>
-          <button aria-label="Sign out" title="Sign out" onClick={() => { signOut(); window.location.hash = ''; }} className="rounded-lg p-2 text-brand-300 hover:bg-white/10 hover:text-white"><LogOut className="h-4 w-4" /></button>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button type="button" data-tour="help-btn" aria-label="Help & tutorial" title="Help & tutorial" onClick={() => { setOpen(false); openHub(); }} className="rounded-lg p-2 text-brand-300 hover:bg-white/10 hover:text-white"><HelpCircle className="h-4 w-4" /></button>
+            <button type="button" aria-label="Sign out" title="Sign out" onClick={() => { signOut(); window.location.hash = ''; }} className="rounded-lg p-2 text-brand-300 hover:bg-white/10 hover:text-white"><LogOut className="h-4 w-4" /></button>
+          </div>
         </div>
       </div>
     </div>
@@ -116,9 +129,9 @@ export function Shell({ active, children }: { active: string; children: React.Re
       )}
 
       <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between border-b border-brand-100 bg-white/90 px-4 backdrop-blur dark:border-brand-800 dark:bg-brand-900/90 sm:px-8">
-        <button aria-label="Open menu" className="rounded-lg p-2 text-brand-700 hover:bg-brand-50 dark:text-brand-200 dark:hover:bg-brand-800 lg:hidden" onClick={() => setOpen(true)}><Menu className="h-5 w-5" /></button>
+        <button data-tour="mobile-menu-btn" aria-label="Open menu" className="rounded-lg p-2 text-brand-700 hover:bg-brand-50 dark:text-brand-200 dark:hover:bg-brand-800 lg:hidden" onClick={() => setOpen(true)}><Menu className="h-5 w-5" /></button>
         <div className="hidden text-sm font-semibold text-brand-400 dark:text-brand-300 lg:block">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-        <div className="flex items-center gap-2">
+        <div data-tour="header-controls" className="flex items-center gap-2">
           <ThemeToggle />
           <div className="relative">
             <button aria-label={`Notifications${attention ? `, ${attention} need attention` : ''}`} aria-expanded={bell} onClick={() => setBell((b) => !b)} className="relative rounded-lg p-2 text-brand-600 hover:bg-brand-50 dark:text-brand-200 dark:hover:bg-brand-800">

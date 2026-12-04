@@ -741,4 +741,26 @@ describe('storage layout', () => {
     const sliced = sliceFor(full!, { id: coach.id, role: 'coach' });
     expect(sliced.outbox.some((o) => o.id === 'em_case')).toBe(true);
   });
+
+  it('tracks per-user first-login tutorial completion across state and login calls', async () => {
+    const maria = await as(MARIA);
+    const initial = await maria.call('state');
+    expect(initial.json.user.tutorialSeen).toBe(false);
+
+    // Requires CSRF header on POST
+    expect((await maria.call('auth/tutorial', { body: {}, csrf: false })).status).toBe(403);
+
+    const marked = await maria.call('auth/tutorial', { body: {} });
+    expect(marked.status).toBe(200);
+    expect(marked.json.tutorialSeen).toBe(true);
+
+    // Persisted on subsequent /api/state and fresh login
+    expect((await maria.call('state')).json.user.tutorialSeen).toBe(true);
+    const mariaAgain = await as(MARIA);
+    expect((await mariaAgain.call('auth/status')).json.user.tutorialSeen).toBe(true);
+
+    // Does not affect other accounts (e.g., admin first login is still false)
+    const admin = await as(ADMIN);
+    expect((await admin.call('state')).json.user.tutorialSeen).toBe(false);
+  });
 });

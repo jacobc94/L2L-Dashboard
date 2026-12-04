@@ -76,7 +76,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
       )}
       <HoursSummaryCard engagement={engagement} />
 
-      <Card>
+      <Card data-tour="sessions-upcoming">
         <CardHeader
           title="Upcoming"
           subtitle={coach ? `With ${coach.name} · ${coach.timezone}` : undefined}
@@ -136,7 +136,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
         )}
       </Card>
 
-      <Card>
+      <Card data-tour="sessions-history">
         <CardHeader title="Session history" subtitle="Summaries and next-step focus from each session" icon={<MessageSquareQuote className="h-5 w-5" />} />
         {past.length === 0 ? (
           <Empty title="No sessions yet" hint="After each session your coach will post hours, a summary and your next focus here." />

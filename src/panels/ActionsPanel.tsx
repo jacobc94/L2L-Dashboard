@@ -40,7 +40,7 @@ export function ActionsPanel({ engagement }: { engagement: Engagement }) {
   };
 
   return (
-    <Card>
+    <Card data-tour="actions-panel">
       <CardHeader title="Action items" subtitle="Commitments from sessions and between-session practice" icon={<ListChecks className="h-5 w-5" />} />
       {engagement.status !== 'Completed' && (
         <form className="flex flex-wrap gap-2 border-b border-brand-50 p-4" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; mutate((d) => addAction(d, { engagementId: engagement.id, text: text.trim(), owner: v.isStaff ? owner : 'client', clientId: v.role === 'client' ? v.id : owner === 'client' ? engagement.clientIds[0] : undefined, due: due || undefined })); setText(''); setDue(''); }}>

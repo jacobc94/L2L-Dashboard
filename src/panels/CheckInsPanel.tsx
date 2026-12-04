@@ -20,7 +20,7 @@ export function CheckInsPanel({ engagement }: { engagement: Engagement }) {
   const open = todayIso() >= checkInOpenDate(engagement.checkInDay);
 
   return (
-    <div className="space-y-5">
+    <div data-tour="checkins-panel" className="space-y-5">
       {v.role === 'client' && engagement.status === 'Active' && <CheckInForm engagement={engagement} existing={thisWeek} open={open} />}
       {v.isStaff && engagement.clientIds.length > 1 && (
         <Card>

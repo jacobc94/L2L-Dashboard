@@ -15,7 +15,7 @@ export function ResourcesPage() {
   const [adding, setAdding] = React.useState(false);
   const cats = [...new Set(state.resources.map((r) => r.category))];
   return (
-    <>
+    <div data-tour="resources-page">
       <PageHeader title="Resources" subtitle="Assessments, worksheets and learning from the L2L team." actions={v.isAdmin && <Btn variant="accent" size="sm" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add resource</Btn>} />
       {cats.map((c) => (
         <section key={c} className="mb-7">
@@ -49,7 +49,7 @@ export function ResourcesPage() {
         </Modal>
       )}
       {adding && <AddResource onClose={() => setAdding(false)} />}
-    </>
+    </div>
   );
 }
 
