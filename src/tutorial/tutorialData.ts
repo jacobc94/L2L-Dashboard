@@ -86,8 +86,8 @@ export const CLIENT_STEPS: TutorialStep[] = [
       'Everything for your coaching engagement lives together here — your sessions, coaching hours, agreement, weekly reflections, action items, direct messages with your coach, and L2L learning resources.',
     highlights: [
       'Guided by the 4-stage Link 2 Leadership framework: Identify → Assess & Plan → Connect → Evolve.',
-      'Built for confidentiality: your coach’s private session notes are never sent to your browser, and on team engagements your weekly check-ins and personal steps remain visible only to you and your coach.',
-      'Real-time updates: any session you book, check-in you submit, or action item you complete syncs immediately with your coach.',
+      'Built for confidentiality: your coach’s private session notes are strictly for them and are never visible to clients, and on team engagements your weekly check-ins and personal steps remain visible only to you and your coach.',
+      'Always up to date: any session you book, check-in you submit, or action item you complete is immediately visible to your coach.',
       'You can pause this tour anytime with "Try page" to click around live, or reopen it later from the ? Help icon next to Sign out.',
     ],
     tip: 'Use the ← and → arrow keys on your keyboard (or the buttons below) to step through the tour at your own pace.',
@@ -122,7 +122,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     summary:
       'The top-right bar lets you personalize your visual theme and check everything that needs your attention in one click.',
     highlights: [
-      'Color Theme: choose System (follows your device), Light, or Dark mode — saved automatically on this browser.',
+      'Color Theme: choose System (matches your device), Light, or Dark mode — remembered automatically on this device.',
       'Reminders Bell: click the bell icon to see upcoming session alerts, pending onboarding steps, unsigned agreements, due check-ins, or overdue action items.',
       'One-click navigation: clicking any reminder in the dropdown takes you directly to the exact page where you can complete it.',
     ],
@@ -250,7 +250,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     highlights: [
       'Clear status badge: shows whether your agreement is being prepared, Awaiting signature, or Signed.',
       'Electronic signature: if you are the primary contact and the agreement is awaiting signature, check the consent box at the bottom and click "Sign as [Your Name]".',
-      'Official timestamp: the server verifies your account identity and records the exact date and time of both L2L’s signature and yours.',
+      'Official timestamp: your account identity is verified and the exact date and time of both L2L’s signature and yours are recorded automatically.',
       'Print / PDF button: formatted cleanly for paper or "Save as PDF" (hiding sidebars and navigation automatically when printing).',
     ],
     tip: 'On Team Coaching or Leadership Cohort programs, all participants can read the agreement, while the designated primary contact signs on behalf of the group.',
@@ -304,7 +304,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     highlights: [
       'Direct thread: send quick updates, prep questions before a session, or celebrate a win in real time.',
       'Team engagements: in Team Coaching or Cohorts, Messages acts as a shared space for all participants and your coach.',
-      'Keyboard shortcut: press Cmd+Enter (Mac) or Ctrl+Enter (Windows) in the message box to send immediately.',
+      'Keyboard shortcut: press Command+Enter (Mac) or Ctrl+Enter (Windows) in the message box to send right away.',
       'Resources (in the left menu): browse Assessments, printable Worksheets ("View worksheet" → Print), Listen & Learn links, and L2L Frameworks.',
     ],
     tip: 'Opening the Messages page automatically marks unread messages as read and clears the badge in your sidebar.',
@@ -322,7 +322,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     highlights: [
       'Your details: update your full name, job title, and phone number (ask your coach or an L2L admin if your sign-in email ever needs to change).',
       'Appearance: switch between System, Light, and Dark mode with labeled controls.',
-      'Change password (live portal): update your password anytime — doing so automatically signs out any other devices for your security.',
+      'Change password: update your password anytime from your profile — doing so automatically signs out any other devices for your security.',
       'Need a refresher later? Click the ? Help icon right next to Sign out in the bottom-left corner to replay this tour, jump to a single topic, or read the Quick Reference FAQ!',
     ],
     tip: 'You’ve seen the entire Client Portal! Click "Finish tour" below to jump in and get started.',
@@ -356,7 +356,7 @@ export const CLIENT_FAQS: TutorialFaq[] = [
     category: 'Privacy & Security',
     question: 'Who can see my check-ins, action items, session notes, and messages?',
     answer:
-      'In 1:1 Executive Coaching, only you, your assigned coach, and L2L administrators can see your program records. Your coach’s private working notes are stripped on the server and never sent to clients. On Team Coaching or Leadership Cohort engagements, the Messages thread is shared with your teammates and coach, while your Weekly Check-ins and personal onboarding/action steps remain private between you, your coach, and L2L admins.',
+      'In 1:1 Executive Coaching, only you, your assigned coach, and L2L administrators can see your program records. Your coach’s private working notes are never shared with clients. On Team Coaching or Leadership Cohort engagements, the Messages thread is shared with your teammates and coach, while your Weekly Check-ins and personal onboarding/action steps remain private between you, your coach, and L2L admins.',
   },
   {
     id: 'c-faq-contract',
@@ -384,7 +384,7 @@ export const CLIENT_FAQS: TutorialFaq[] = [
     category: 'Account',
     question: 'How do I update my profile details or change my password?',
     answer:
-      'Click your name and avatar at the bottom of the left sidebar to open "My profile". You can edit your name, job title, phone number, and color theme anytime. In the live portal, use the "Change my password" card (at least 10 characters) — changing your password automatically signs out any other browsers or devices signed into your account.',
+      'Click your name and avatar at the bottom of the left sidebar to open "My profile". You can edit your name, job title, phone number, and color theme anytime. Use the "Change my password" card (at least 10 characters) to update your password — doing so automatically signs out any other devices signed into your account.',
   },
 ];
 
@@ -403,7 +403,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
       'As an Admin, you have complete visibility and control across the entire L2L coaching practice — organizations, clients, coaches, programs, custom client portals, agreements, billing ledgers, emails, and system settings.',
     highlights: [
       'End-to-end workflow: Add Org & Client (People) → Invite to Portal → Create Program (Programs) → Send Contract → Confirm & Log Sessions → Reply to Check-ins → Export Billing / QuickBooks.',
-      'Three server-enforced roles: Admins see and manage everything; Coaches see directory names plus full records only for their assigned programs; Clients see only their own programs (never private coach notes).',
+      'Three clear permission levels: Admins see and manage everything; Coaches see directory names plus full records only for their assigned programs; Clients see only their own programs (never private coach notes).',
       'Dual-hat support: if you personally coach clients too, availability settings and "Everyone vs. My coaching" filters let you seamlessly switch between practice-wide oversight and your own caseload.',
       'Pause anytime with "Try page" to interact with the live screen, or reopen this hub from the ? Help icon next to Sign out.',
     ],
@@ -424,14 +424,14 @@ export const ADMIN_STEPS: TutorialStep[] = [
       'Coaching delivery: Dashboard, Programs, Schedule (badge = session requests awaiting confirmation), Check-ins (badge = submissions needing a coach reply), and Messages (badge = unread client messages).',
       'Directory & Experience: People (organizations, clients & invites), What clients see (per-client page & check-in builder), and L2L Team (coaches, admins & caseload handoffs).',
       'Operations & Config: Contracts, Hours & Billing, Reminders & Email, Resources, and Settings.',
-      'Try the client view (demo): in live Cloud mode, a flask button above your profile opens an isolated, fictional in-memory sandbox so you can test the client experience without touching real R2 data!',
+      'Try the client view (demo): a flask button above your profile opens a safe practice sandbox with fictional sample clients so you can test the client experience without touching real client data!',
     ],
     tip: 'In the Help Hub ("All topics"), Admins can also switch tabs to read the full Client Guide and Coach Guide step-by-step.',
   },
   {
     id: 'admin-header',
     chapter: '1. Command Center & Navigation',
-    title: 'Theme Switcher, Global Reminders Bell & Sync',
+    title: 'Theme Switcher, Global Reminders Bell & Auto-Save',
     icon: 'bell',
     getRoute: () => '/dashboard',
     pageLabel: 'Top Header',
@@ -441,9 +441,9 @@ export const ADMIN_STEPS: TutorialStep[] = [
     highlights: [
       'Theme Toggle: choose System, Light, or Dark mode per device.',
       'Global Reminders Bell: aggregates high-priority items (unlogged past sessions, pending session requests, unanswered check-ins, unsigned contracts, low-hours alerts) with one-click jump links.',
-      'Optimistic Cloud Sync: in live mode, edits save immediately with a "Saving…" badge and sync across multiple open tabs/coaches every 30 seconds (and whenever a tab regains focus).',
+      'Automatic Saving: edits save right away with a "Saving…" badge and keep multiple team members in sync automatically.',
     ],
-    tip: 'If the server ever rejects a conflicting edit in live mode, a clear alert banner explains why and refreshes your view to match the server.',
+    tip: 'If a change cannot be saved because someone else updated the same record at the same time, a clear alert explains why and refreshes your view.',
   },
   {
     id: 'admin-dashboard',
@@ -476,10 +476,10 @@ export const ADMIN_STEPS: TutorialStep[] = [
     highlights: [
       'Add organization & Add client: group clients under their company (with optional industry), job title, phone, and unique sign-in email.',
       'Program badges: see every client’s active/past programs at a glance and click any badge to open that program.',
-      'Invite & Reset password (live Cloud mode): click "Invite" to generate a 7-day single-use code & link — or "Create & email it" if Resend is connected. Clients choose their own 10+ character password; you never see or handle passwords.',
-      'Data safety rails: organizations and clients linked to existing programs cannot be accidentally deleted until removed from those programs.',
+      'Invite & Reset password: click "Invite" to generate a 7-day single-use code & link — or "Create & email it" if automatic email is connected. Clients choose their own 10+ character password; you never see or handle passwords.',
+      'Safety rails: organizations and clients linked to existing programs cannot be accidentally deleted until removed from those programs.',
     ],
-    tip: 'In live mode, an amber "Not signed in yet" badge shows which invited clients haven’t set their password yet. Issuing a "Reset password" code leaves their old password working until they use the new code.',
+    tip: 'An amber "Not signed in yet" badge shows which invited clients haven’t set their password yet. Issuing a "Reset password" code leaves their old password working until they use the new code.',
     tryPrompt: 'Try clicking "Add organization" or "Add client" (you can Cancel without saving) to see the onboarding fields.',
   },
   {
@@ -495,7 +495,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
     highlights: [
       'Add team member: assign either Coach (sees only their own programs) or Admin (sees & configures everything), plus credentials (e.g., BCC, ICF), title, and bio.',
       'Caseload & bookability badges: see each person’s active/total program count and how many weekly availability windows they have configured (or click "Set their availability →").',
-      'Role & security safeguards: changing someone’s role immediately invalidates their old session cookies so new permissions apply right away; the system also prevents removing the last admin.',
+      'Role & security safeguards: changing someone’s role signs them out so their updated permissions take effect right away; the portal also prevents removing the last admin.',
       'Safe offboarding (Edit → Remove…): if a coach leaves, "Remove…" ends their sign-in and prompts you to hand their programs and upcoming sessions to another coach — while completed sessions stay credited to the coach who delivered them!',
     ],
     tip: 'When handing clients to a new coach, send a quick note in each program’s Messages tab since clients aren’t emailed automatically about coach reassignments.',
@@ -538,7 +538,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
       '7 Dedicated Tabs: Overview, Getting started (add/assign/delete onboarding tasks), Contract (edit terms, fee & send for signature), Sessions & hours, Check-ins, Actions, and Messages.',
       'Tab badges: crimson counters on Contract, Check-ins, and Messages show exactly what needs attention inside this program.',
     ],
-    tip: 'If you have no programs yet on a brand-new server, create one with "+ New program" first and click it to explore all 7 tabs.',
+    tip: 'If you have no programs yet, create one with "+ New program" first and click it to explore all 7 tabs.',
   },
   {
     id: 'admin-workspace-overview',
@@ -580,7 +580,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
       'Book & Custom Times: book into open availability OR check "Enter a custom date & time" to schedule outside normal weekly windows (including Team Sessions, Debriefs, and Wrap-ups).',
       'Confirm / Decline requests: approve client-requested slots in one click, or reschedule/cancel with reason.',
       'Log session / Log past session: record outcome (Held vs. No-show / late cancel), exact Hours to log (enter 0 on a waived no-show), client-visible Summary and Focus for next time.',
-      'Auto-create Action Steps & Private Notes: type new client action items one-per-line (auto-assigned due in 7 days!), and record Private coach notes (locked with an amber icon and NEVER sent to client browsers).',
+      'Auto-create Action Steps & Private Notes: type new client action items one-per-line (auto-assigned due in 7 days!), and record Private coach notes (marked with a lock icon and NEVER visible to clients).',
     ],
     tip: 'Crucial Hours Rule: only sessions logged as Completed (or No-show with hours > 0) count toward "Used" hours and billing ledgers!',
   },
@@ -651,7 +651,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
       'Filter pills & deep links: filter by contract status and click any program name to jump straight into its Contract editor (to edit hours, fees, billing notes, additional terms, send for signature, or void).',
       'Queue nudge button: for any contract "Awaiting signature", click "Queue nudge" on the right to place a polite signature-reminder email with a direct portal link into your Email Outbox.',
     ],
-    tip: 'In live mode, staff can never forge a client signature or edit an already-signed contract — if terms change mid-engagement, void an unsigned contract or adjust hours as needed.',
+    tip: 'Staff can never sign on a client’s behalf or edit an already-signed contract — if terms change mid-engagement, void an unsigned contract or adjust hours as needed.',
   },
   {
     id: 'admin-hours',
@@ -683,11 +683,11 @@ export const ADMIN_STEPS: TutorialStep[] = [
       'See every live nudge across the portal and control outbound email delivery from the Email Outbox.',
     highlights: [
       'Reminders tab: view live, self-clearing reminders across Everyone or Mine — clicking any row takes you straight to the staff workspace to resolve it.',
-      'Email Outbox tab — Scan & Digests: click "Scan reminders & queue emails" (deduplicated so the same reminder is never queued twice) or "Queue weekly digests" to prepare coach/admin summaries.',
-      'Server-sent email (Resend connected): click "Send" on an individual email or "Send all" to deliver up to 100 queued messages at once.',
-      'Manual fallback (no Resend / Demo mode): click "Open in email app" to launch a pre-addressed mailto draft, copy the text, then click "Mark sent" or trash to dismiss.',
+      'Email Outbox tab — Scan & Digests: click "Scan reminders & queue emails" (each reminder is only queued once) or "Queue weekly digests" to prepare coach/admin summaries.',
+      'One-click email sending: when automatic email is connected, click "Send" on an individual email or "Send all" to deliver up to 100 queued messages at once.',
+      'Email app fallback: if automatic sending isn’t set up yet, click "Open in email app" to launch a pre-addressed draft, copy the text, then click "Mark sent" or trash to dismiss.',
     ],
-    tip: 'Deploy the optional hourly cron-worker and enable "Send due reminders automatically" in Settings if you want hands-off background email delivery.',
+    tip: 'Turn on "Send due reminders automatically" in Settings (once your scheduled email helper is active) if you want reminders delivered hands-off every hour.',
   },
   {
     id: 'admin-resources',
@@ -718,9 +718,9 @@ export const ADMIN_STEPS: TutorialStep[] = [
       'Configure global scheduling policies, business timezone, standard contract boilerplate, and full portal backups.',
     highlights: [
       'Practice & Scheduling rules: set org contact details, booking window (days ahead), minimum booking notice (hours), late-cancel window, default session length, reminder lead hours, low-hours warning %, weekly digest day, and whether client bookings require coach confirmation.',
-      'Business Timezone: every session time across the entire portal is interpreted in this IANA timezone regardless of where a user’s laptop or phone is located.',
-      'Standard Agreement Terms: add, edit, or remove numbered contract sections using dynamic placeholders: {{hours}}, {{participants}}, {{startDate}}, {{endDate}}, {{coach}}, {{cancellationHours}}, and {{fees}}.',
-      'Backups & Data Safety: in Cloud mode, click "Download full backup" regularly (R2 object storage has no automatic point-in-time restore); in Demo mode, export/import JSON backups or reset demo seed data.',
+      'Business Timezone: every session time across the entire portal uses this home timezone regardless of where a coach or client is traveling.',
+      'Standard Agreement Terms: add, edit, or remove numbered contract sections using smart fill-ins: {{hours}}, {{participants}}, {{startDate}}, {{endDate}}, {{coach}}, {{cancellationHours}}, and {{fees}}.',
+      'Backups & Data Safety: click "Download full backup" regularly to save a complete copy of your portal data in a safe place (or export/import a backup file in Demo mode).',
     ],
     tip: 'Remember to click "Save settings" in the top-right header after editing Settings! Anytime you need this guide again, click the ? Help icon next to Sign out.',
   },
@@ -739,21 +739,21 @@ export const ADMIN_FAQS: TutorialFaq[] = [
     category: 'Permissions & Security',
     question: 'What is the exact difference between Admin, Coach, and Client permissions?',
     answer:
-      'Enforced on the server in live mode: Admins can view and edit every organization, person, program, contract, availability window, outbox item, resource, and setting. Coaches can see client/org directory names (to create engagements for themselves), edit their own profile & availability, and manage ONLY programs where they are the assigned coach. Clients see ONLY programs they participate in, cannot see private coach notes or other team members’ check-ins, and can only book into real open coach slots.',
+      'Admins can view and edit every organization, person, program, contract, availability window, outbox item, resource, and setting. Coaches can see client and organization names (to set up engagements for themselves), edit their own profile & availability, and manage ONLY programs where they are the assigned coach. Clients see ONLY programs they participate in, cannot see private coach notes or other team members’ check-ins, and can only book into real open coach slots.',
   },
   {
     id: 'a-faq-invites',
     category: 'Authentication',
-    question: 'How do invites, passcodes, lockouts, and password resets work in Live vs. Demo mode?',
+    question: 'How do invites, passwords, lockouts, and password resets work?',
     answer:
-      'In Demo mode (no backend API), anyone can jump in via the demo persona buttons on the sign-in page and data lives in browser localStorage. In Live Cloud mode (Cloudflare R2), accounts use PBKDF2-hashed 10+ character passwords, 7-day signed HttpOnly cookies, CSRF checks, and 15-minute lockouts after 5 bad attempts. Admins click "Invite" (or "Reset password") on People or L2L Team to issue a one-time 7-day code; if APP_URL and Resend are configured, users can also self-request 1-hour reset links from the sign-in screen.',
+      'In Demo mode, anyone can jump in using the sample persona buttons on the sign-in screen. In the live portal, everyone signs in with an email and a 10+ character password (accounts temporarily lock for 15 minutes after 5 wrong guesses). Admins click "Invite" or "Reset password" on People or L2L Team to issue a one-time 7-day code; if automatic email is enabled, users can also request a 1-hour reset link directly from the sign-in screen.',
   },
   {
     id: 'a-faq-preprogram',
     category: 'Programs',
     question: 'How does "Getting started" (Pre-program) auto-activation work?',
     answer:
-      'Every new program starts in "Getting started". Whenever the server (or demo store) processes an update, it checks three conditions: (1) at least one non-void contract is Signed, (2) every Getting-started checklist step is marked done, and (3) today’s date in the business timezone is on or after startDate. When all three are true, status automatically moves to "Active". Staff can also click "Start program" manually anytime.',
+      'Every new program starts in "Getting started". The portal automatically checks three conditions: (1) the agreement is Signed, (2) every Getting-started checklist step is marked done, and (3) the program start date has arrived. When all three are true, status automatically moves to "Active". Staff can also click "Start program" manually anytime.',
   },
   {
     id: 'a-faq-hours-qb',
@@ -779,23 +779,23 @@ export const ADMIN_FAQS: TutorialFaq[] = [
   {
     id: 'a-faq-email',
     category: 'Email & Reminders',
-    question: 'How do Reminders, Resend email delivery, and the Cron Worker interact?',
+    question: 'How do Reminders and automatic email delivery work together?',
     answer:
-      'Reminders are calculated live from current data (so they disappear automatically once resolved). Clicking "Scan reminders & queue emails" places due email notifications into the Outbox once each (using deduplication keys). If RESEND_API_KEY is configured, you can click "Send" / "Send all", or deploy cron-worker/ + check "Send due reminders automatically" in Settings for hourly hands-off sending. Without Resend, use "Open in email app" + "Mark sent".',
+      'Reminders are generated live from current activity, so they clear themselves as soon as a task is done. Clicking "Scan reminders & queue emails" places due email notifications into the Outbox once each without duplicates. When automatic email is connected, you can click "Send" / "Send all" (or turn on "Send due reminders automatically" in Settings for hourly hands-off sending). Otherwise, use "Open in email app" and click "Mark sent".',
   },
   {
     id: 'a-faq-timezone',
     category: 'Settings & Timezone',
     question: 'How are timezones handled when coaches or clients travel?',
     answer:
-      'Every session date and wall-clock time in the portal refers to the "Business timezone" configured in Settings (for example, America/Los_Angeles). Whether a client, coach, or server views the portal from New York or London, times stay anchored consistently to that business timezone.',
+      'Every session date and time in the portal uses the "Business timezone" configured in Settings (for example, Pacific Time). Whether a client or coach views the portal while traveling, times stay anchored consistently to that business timezone.',
   },
   {
     id: 'a-faq-backup',
     category: 'Data & Backups',
     question: 'Why and how often should we download a portal backup?',
     answer:
-      'Cloudflare R2 stores each engagement and directory as JSON objects without automatic point-in-time rollback. Go to "Settings" → "Download full backup" on a regular schedule (e.g., weekly or monthly) and store the JSON file securely.',
+      'The portal doesn’t keep automatic historical snapshots on its own, so downloading a backup gives you an instant safety copy. Go to "Settings" → "Download full backup" on a regular schedule (for example, weekly or monthly) and store the file somewhere private.',
   },
 ];
 
@@ -814,7 +814,7 @@ export const COACH_STEPS: TutorialStep[] = [
       'Everything you need to run your coaching engagements lives here — your schedule, bookable availability, client programs, session logs, private notes, weekly check-ins, and messages.',
     highlights: [
       'Focused scope: you see the full client/organization directory (so you can launch new engagements) and full program records exclusively for clients assigned to you.',
-      'Confidentiality built in: your Private Coach Notes on session logs are stored securely and stripped on the server so clients never see them.',
+      'Confidentiality built in: your Private Coach Notes on session logs are strictly for you and L2L admins — clients never see them.',
       'Pause anytime with "Try page" or reopen this guide from the ? Help icon next to Sign out.',
     ],
     tip: 'Use ← and → arrow keys on your keyboard to move between steps.',
@@ -946,7 +946,7 @@ export const COACH_STEPS: TutorialStep[] = [
       'Switch to "All" at the top right to revisit past weekly reflections and coach replies across your clients.',
       'Messages in the sidebar gives you a split-pane inbox for ongoing conversations with individuals and teams.',
     ],
-    tip: 'Press Cmd+Enter (Mac) or Ctrl+Enter (Windows) in any message box to send quickly.',
+    tip: 'Press Command+Enter (Mac) or Ctrl+Enter (Windows) in any message box to send quickly.',
   },
   {
     id: 'coach-ops',
@@ -997,7 +997,7 @@ export const COACH_FAQS: TutorialFaq[] = [
     category: 'Privacy',
     question: 'Can clients ever see my Private Coach Notes?',
     answer:
-      'Never. In live mode, the server strips the privateNotes field before sending session records to any client browser. Only you and L2L Admins can view them.',
+      'Never. Private coach notes are kept strictly on the staff side and are never shown to clients. Only you and L2L Admins can view them.',
   },
   {
     id: 'co-faq-slots',
