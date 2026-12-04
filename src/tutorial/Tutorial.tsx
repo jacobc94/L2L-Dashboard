@@ -904,12 +904,12 @@ function ActiveTourOverlay({
       )}
     >
       {/* Progress Bar */}
-      <div className="h-1.5 w-full bg-brand-50 dark:bg-brand-800">
+      <div className="h-1.5 w-full shrink-0 bg-brand-50 dark:bg-brand-800">
         <div className="h-full bg-crimson-600 transition-all duration-300" style={{ width: `${progressPct}%` }} />
       </div>
 
       {/* Card Header Controls */}
-      <div className="flex items-center justify-between gap-2 border-b border-brand-50 px-4 py-2.5 dark:border-brand-800">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-brand-50 px-4 py-2.5 dark:border-brand-800">
         <div className="flex min-w-0 items-center gap-2">
           <span className="rounded-full bg-brand-800 px-2.5 py-0.5 text-[11px] font-extrabold text-white dark:bg-brand-700">
             {stepIndex + 1} / {totalSteps}
@@ -948,7 +948,7 @@ function ActiveTourOverlay({
       </div>
 
       {/* Card Body */}
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         {firstLogin && stepIndex === 0 && (
           <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-crimson-50 px-3 py-1 text-xs font-bold text-crimson-700 ring-1 ring-inset ring-crimson-200 dark:bg-crimson-950/60 dark:text-crimson-300 dark:ring-crimson-800">
             <Sparkles className="h-3.5 w-3.5" /> Welcome aboard, {viewerFirstName}! First-time walkthrough
@@ -990,7 +990,7 @@ function ActiveTourOverlay({
       </div>
 
       {/* Card Footer */}
-      <div className="flex items-center justify-between gap-2 border-t border-brand-100 bg-sand-50/60 px-4 py-3 dark:border-brand-800 dark:bg-brand-950/60">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-brand-100 bg-sand-50/60 px-4 py-3 dark:border-brand-800 dark:bg-brand-950/60">
         <div className="flex items-center gap-2">
           {stepIndex > 0 ? (
             <Btn variant="secondary" size="sm" icon={<ChevronLeft className="h-4 w-4" />} onClick={onPrev}>
@@ -1072,42 +1072,52 @@ function clamp(val: number, min: number, max: number): number {
 function computeCardStyle(box: SpotlightBox | null): React.CSSProperties | undefined {
   if (!box || box.vw < 768) return undefined;
   const CARD_W = 430;
-  const EST_H = 420;
+  const EST_H = 440;
   const GAP = 18;
   const MARGIN = 16;
 
   // 1. Right of target (ideal for left sidebar)
   if (box.vw - box.right >= CARD_W + GAP + MARGIN) {
+    const top = clamp(box.top, MARGIN, Math.max(MARGIN, box.vh - EST_H - MARGIN));
     return {
       left: box.right + GAP,
-      top: clamp(box.top, MARGIN, Math.max(MARGIN, box.vh - EST_H - MARGIN)),
+      top,
+      maxHeight: Math.max(240, box.vh - top - MARGIN),
     };
   }
-  // 2. Below target (ideal for header controls, KPI cards, filter bars)
-  if (box.vh - box.bottom >= 290) {
+  // 2. Below target (when there is comfortable room below)
+  const spaceBelow = box.vh - box.bottom - GAP - MARGIN;
+  const spaceAbove = box.top - GAP - MARGIN;
+  if (spaceBelow >= 340 || (spaceBelow >= 260 && spaceBelow >= spaceAbove)) {
+    const top = box.bottom + GAP;
     return {
-      top: box.bottom + GAP,
+      top,
       left: clamp(box.left, MARGIN, box.vw - CARD_W - MARGIN),
+      maxHeight: Math.max(240, box.vh - top - MARGIN),
     };
   }
   // 3. Above target (ideal for lower-page cards like availability)
-  if (box.top >= 290) {
+  if (spaceAbove >= 260) {
     return {
       bottom: box.vh - box.top + GAP,
       left: clamp(box.left, MARGIN, box.vw - CARD_W - MARGIN),
+      maxHeight: Math.max(240, spaceAbove),
     };
   }
   // 4. Left of target (ideal for right-hand summary cards)
   if (box.left >= CARD_W + GAP + MARGIN) {
+    const top = clamp(box.top, MARGIN, Math.max(MARGIN, box.vh - EST_H - MARGIN));
     return {
       left: box.left - CARD_W - GAP,
-      top: clamp(box.top, MARGIN, Math.max(MARGIN, box.vh - EST_H - MARGIN)),
+      top,
+      maxHeight: Math.max(240, box.vh - top - MARGIN),
     };
   }
   // 5. Large full-page panel: dock neatly at bottom-right so page header & top controls stay clear
   return {
     right: 20,
     bottom: 20,
+    maxHeight: Math.max(240, box.vh - 40),
   };
 }
 
