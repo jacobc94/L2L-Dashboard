@@ -948,7 +948,7 @@ function ActiveTourOverlay({
       </div>
 
       {/* Card Body */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
         {firstLogin && stepIndex === 0 && (
           <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-crimson-50 px-3 py-1 text-xs font-bold text-crimson-700 ring-1 ring-inset ring-crimson-200 dark:bg-crimson-950/60 dark:text-crimson-300 dark:ring-crimson-800">
             <Sparkles className="h-3.5 w-3.5" /> Welcome aboard, {viewerFirstName}! First-time walkthrough
@@ -1072,17 +1072,26 @@ function clamp(val: number, min: number, max: number): number {
 function computeCardStyle(box: SpotlightBox | null): React.CSSProperties | undefined {
   if (!box || box.vw < 768) return undefined;
   const CARD_W = 430;
-  const EST_H = 440;
+  const MAX_CARD_H = 540;
   const GAP = 18;
   const MARGIN = 16;
 
+  // If the spotlighted element is mostly scrolled off-screen, dock cleanly at bottom-right
+  if (box.bottom < 100 || box.top > box.vh - 100) {
+    return {
+      right: 20,
+      bottom: 20,
+      maxHeight: Math.min(MAX_CARD_H, Math.max(240, box.vh - 40)),
+    };
+  }
+
   // 1. Right of target (ideal for left sidebar)
   if (box.vw - box.right >= CARD_W + GAP + MARGIN) {
-    const top = clamp(box.top, MARGIN, Math.max(MARGIN, box.vh - EST_H - MARGIN));
+    const top = clamp(box.top, MARGIN, Math.max(MARGIN, box.vh - MAX_CARD_H - MARGIN));
     return {
       left: box.right + GAP,
       top,
-      maxHeight: Math.max(240, box.vh - top - MARGIN),
+      maxHeight: Math.min(MAX_CARD_H, Math.max(240, box.vh - top - MARGIN)),
     };
   }
   // 2. Below target (when there is comfortable room below)
@@ -1093,7 +1102,7 @@ function computeCardStyle(box: SpotlightBox | null): React.CSSProperties | undef
     return {
       top,
       left: clamp(box.left, MARGIN, box.vw - CARD_W - MARGIN),
-      maxHeight: Math.max(240, box.vh - top - MARGIN),
+      maxHeight: Math.min(MAX_CARD_H, Math.max(240, box.vh - top - MARGIN)),
     };
   }
   // 3. Above target (ideal for lower-page cards like availability)
@@ -1101,23 +1110,23 @@ function computeCardStyle(box: SpotlightBox | null): React.CSSProperties | undef
     return {
       bottom: box.vh - box.top + GAP,
       left: clamp(box.left, MARGIN, box.vw - CARD_W - MARGIN),
-      maxHeight: Math.max(240, spaceAbove),
+      maxHeight: Math.min(MAX_CARD_H, Math.max(240, spaceAbove)),
     };
   }
   // 4. Left of target (ideal for right-hand summary cards)
   if (box.left >= CARD_W + GAP + MARGIN) {
-    const top = clamp(box.top, MARGIN, Math.max(MARGIN, box.vh - EST_H - MARGIN));
+    const top = clamp(box.top, MARGIN, Math.max(MARGIN, box.vh - MAX_CARD_H - MARGIN));
     return {
       left: box.left - CARD_W - GAP,
       top,
-      maxHeight: Math.max(240, box.vh - top - MARGIN),
+      maxHeight: Math.min(MAX_CARD_H, Math.max(240, box.vh - top - MARGIN)),
     };
   }
   // 5. Large full-page panel: dock neatly at bottom-right so page header & top controls stay clear
   return {
     right: 20,
     bottom: 20,
-    maxHeight: Math.max(240, box.vh - 40),
+    maxHeight: Math.min(MAX_CARD_H, Math.max(240, box.vh - 40)),
   };
 }
 
