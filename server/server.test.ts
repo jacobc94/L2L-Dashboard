@@ -763,4 +763,79 @@ describe('storage layout', () => {
     const admin = await as(ADMIN);
     expect((await admin.call('state')).json.user.tutorialSeen).toBe(false);
   });
+
+  it('supports multiple accounts simultaneously in the same browser cookie jar via X-L2L-User', async () => {
+    const jar = new Map<string, string>();
+    const browserCall = async (path: string, init: { method?: string; body?: unknown; userId?: string } = {}) => {
+      const method = init.method ?? (init.body !== undefined ? 'POST' : 'GET');
+      const headers: Record<string, string> = {};
+      if (jar.size) headers.Cookie = [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
+      if (init.userId) headers['X-L2L-User'] = init.userId;
+      if (method === 'POST') headers['X-Requested-With'] = 'l2l';
+      const res = await handle(new Request(ORIGIN + '/api/' + path, { method, headers, body: init.body !== undefined ? JSON.stringify(init.body) : undefined }), env);
+      const setCookies = typeof res.headers.getSetCookie === 'function'
+        ? res.headers.getSetCookie()
+        : res.headers.get('Set-Cookie') ? [res.headers.get('Set-Cookie')!] : [];
+      for (const sc of setCookies) {
+        const pair = sc.split(';')[0];
+        const eq = pair.indexOf('=');
+        const name = pair.slice(0, eq);
+        const val = pair.slice(eq + 1);
+        if (!val || sc.includes('Max-Age=0')) jar.delete(name);
+        else jar.set(name, val);
+      }
+      const text = await res.text();
+      return { status: res.status, json: text ? JSON.parse(text) : null };
+    };
+
+    // Tab 1 signs in as Admin, Tab 2 signs in as Maria (Client) in the same browser
+    expect((await browserCall('auth/login', { body: { email: ADMIN, passcode: PASS } })).status).toBe(200);
+    expect((await browserCall('auth/login', { body: { email: MARIA, passcode: PASS } })).status).toBe(200);
+    expect(jar.size).toBe(2);
+
+    // auth/status reports both active accounts
+    const st = await browserCall('auth/status');
+    expect(st.json.accounts.map((a: any) => a.id).sort()).toEqual(['c_maria', 'st_lynne']);
+    // Ambiguous request without X-L2L-User does not guess between multiple sessions
+    expect((await browserCall('state')).status).toBe(401);
+
+    // Each tab sees only its own scoped data when sending X-L2L-User
+    const adminState = await browserCall('state', { userId: 'st_lynne' });
+    const mariaState = await browserCall('state', { userId: 'c_maria' });
+    expect(adminState.status).toBe(200);
+    expect(adminState.json.user.id).toBe('st_lynne');
+    expect(adminState.json.state.clients.length).toBeGreaterThan(1);
+    expect(mariaState.status).toBe(200);
+    expect(mariaState.json.user.id).toBe('c_maria');
+    expect(mariaState.json.state.clients.map((c: any) => c.id)).toEqual(['c_maria']);
+
+    // Forged cookie name/user mismatch is rejected
+    const mariaToken = jar.get('l2l_session_c_maria')!;
+    const spoofed = await handle(new Request(ORIGIN + '/api/state', {
+      headers: { Cookie: `l2l_session_st_lynne=${mariaToken}`, 'X-L2L-User': 'st_lynne' },
+    }), env);
+    expect(spoofed.status).toBe(401);
+
+    // Signing out Maria clears only Maria's cookie; Admin stays signed in
+    expect((await browserCall('auth/logout', { body: { userId: 'c_maria' }, userId: 'c_maria' })).status).toBe(200);
+    expect((await browserCall('state', { userId: 'c_maria' })).status).toBe(401);
+    expect((await browserCall('state', { userId: 'st_lynne' })).status).toBe(200);
+    const stAfter = await browserCall('auth/status');
+    expect(stAfter.json.accounts.map((a: any) => a.id)).toEqual(['st_lynne']);
+  });
+
+  it('persists admin isCoach flag on staff records', async () => {
+    const admin = await as(ADMIN);
+    const res = await admin.edit((d) => {
+      const jacob = d.staff.find((s) => s.id === 'st_jacob')!;
+      jacob.isCoach = true;
+    });
+    expect(res.status).toBe(200);
+    expect((await admin.state()).staff.find((s) => s.id === 'st_jacob')?.isCoach).toBe(true);
+    await admin.edit((d) => {
+      const jacob = d.staff.find((s) => s.id === 'st_jacob')!;
+      jacob.isCoach = false;
+    });
+    expect((await admin.state()).staff.find((s) => s.id === 'st_jacob')?.isCoach).toBe(false);
+  });
 });

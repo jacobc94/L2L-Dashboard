@@ -1,6 +1,6 @@
 import React from 'react';
-import { AlertTriangle, ArrowRight, Info, KeyRound, Lock } from 'lucide-react';
-import { Btn, Field, Input, Logo } from './ui';
+import { AlertTriangle, ArrowRight, Info, KeyRound, Lock, X } from 'lucide-react';
+import { Avatar, Btn, Field, Input, Logo } from './ui';
 import { ThemeToggle } from '../theme';
 import { useStore } from '../store';
 import { api, ApiError } from '../api';
@@ -16,7 +16,7 @@ function parseAccessHash() {
 }
 
 export function Login() {
-  const { mode, signIn, signInAs, bootstrap, join, resetPasscode, state, needsBootstrap } = useStore();
+  const { mode, signIn, signInAs, bootstrap, join, resetPasscode, continueAs, signOutAccount, cloudAccounts, state, needsBootstrap } = useStore();
   const preset = React.useMemo(parseAccessHash, []);
   const [view, setView] = React.useState<View>(preset?.kind ?? (needsBootstrap ? 'setup' : 'signin'));
   const [email, setEmail] = React.useState(preset?.email ?? '');
@@ -100,6 +100,48 @@ export function Login() {
           <div className="mb-8 inline-block rounded-lg bg-white px-3 py-1.5 lg:hidden"><Logo className="h-10" /></div>
           <h2 className="font-display text-2xl font-extrabold dark:text-brand-50">{cloud ? heading : 'Sign in'}</h2>
           <p className="mt-1 text-sm text-brand-500 dark:text-brand-300">{cloud ? sub : 'Sign in with the email we sent you.'}</p>
+
+          {cloud && view === 'signin' && cloudAccounts.length > 0 && (
+            <div className="mt-5 rounded-2xl border border-brand-200 bg-white p-3.5 shadow-sm dark:border-brand-700 dark:bg-brand-900">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-brand-400 dark:text-brand-300">Already signed in on this browser</p>
+              <div className="space-y-1.5">
+                {cloudAccounts.map((a) => (
+                  <div key={a.id} className="flex items-center gap-2 rounded-xl bg-brand-50/70 p-1.5 dark:bg-brand-800/70">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        setError(null);
+                        setBusy(true);
+                        const err = await continueAs(a.id);
+                        setBusy(false);
+                        setError(err);
+                      }}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1 text-left transition hover:bg-white dark:hover:bg-brand-800"
+                    >
+                      <Avatar name={a.name} size={32} tone={a.role === 'admin' ? 'crimson' : 'teal'} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold text-brand-800 dark:text-brand-50">{a.name}</span>
+                        <span className="block truncate text-xs text-brand-500 dark:text-brand-300">{a.role === 'admin' ? 'Admin' : a.role === 'coach' ? 'Coach' : 'Client'} · {a.email}</span>
+                      </span>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-brand-400 dark:text-brand-300" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Sign out ${a.name}`}
+                      title={`Sign out ${a.name}`}
+                      disabled={busy}
+                      onClick={() => signOutAccount(a.id)}
+                      className="rounded-lg p-1.5 text-brand-400 hover:bg-white hover:text-crimson-600 dark:text-brand-300 dark:hover:bg-brand-900 dark:hover:text-crimson-400"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2.5 text-[11px] text-brand-400 dark:text-brand-300">Or sign in below to use a different account in this tab.</p>
+            </div>
+          )}
           {requested && view === 'request-reset' ? (
             <p role="status" className="mt-6 rounded-lg bg-brand-50 p-4 text-sm text-brand-700 dark:bg-brand-900 dark:text-brand-200">If an account exists for that email, we’ll attempt to send a reset link. If it doesn’t arrive, contact an administrator.</p>
           ) : <form onSubmit={submit} className="mt-6 space-y-4">

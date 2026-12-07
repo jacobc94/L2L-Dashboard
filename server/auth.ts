@@ -7,6 +7,9 @@ import { mailConfigured, sendMail } from './mail';
 import { Env, HttpError, R2Bucket, SessionUser, UserCred } from './types';
 
 export const COOKIE = 'l2l_session';
+export const USER_HEADER = 'X-L2L-User';
+const USER_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+const cookieNameFor = (userId: string) => `${COOKIE}_${userId}`;
 const SESSION_DAYS = 7;
 const INVITE_DAYS = 7;
 const WINDOW_MS = 15 * 60_000;
@@ -79,23 +82,97 @@ async function setSessionCookie(request: Request, env: Env, user: UserCred): Pro
   const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
   const token = await signToken({ u: user.id, sv: user.sv, exp }, secretOf(env));
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
-  return `${COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure}`;
+  return `${cookieNameFor(user.id)}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure}`;
 }
-const clearCookie = (request: Request) =>
-  `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${new URL(request.url).protocol === 'https:' ? '; Secure' : ''}`;
+const clearCookie = (request: Request, name = COOKIE) =>
+  `${name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${new URL(request.url).protocol === 'https:' ? '; Secure' : ''}`;
 
-const readCookie = (request: Request, name: string) =>
-  (request.headers.get('Cookie') ?? '').split(/;\s*/).map((c) => c.split('=')).find(([k]) => k === name)?.slice(1).join('=');
+function parseCookies(request: Request): Array<[string, string]> {
+  const raw = request.headers.get('Cookie');
+  if (!raw) return [];
+  const out: Array<[string, string]> = [];
+  for (const part of raw.split(/;\s*/)) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    out.push([part.slice(0, eq), part.slice(eq + 1)]);
+  }
+  return out;
+}
 
-/** The signed-in user, or null. Role always comes from the server's user file, never from the cookie. */
-export async function getSession(request: Request, env: Env): Promise<SessionUser | null> {
-  const token = readCookie(request, COOKIE);
-  if (!token || !env.SESSION_SECRET || !env.L2L_BUCKET) return null;
-  const p = await verifyToken<{ u: string; sv: number; exp: number }>(token, env.SESSION_SECRET);
+async function verifySessionToken(
+  token: string,
+  secret: string,
+  users: Record<string, UserCred>,
+  expectedUserId?: string,
+): Promise<SessionUser | null> {
+  const p = await verifyToken<{ u: string; sv: number; exp: number }>(token, secret);
   if (!p || p.exp < Date.now() / 1000) return null;
-  const user = (await db.users(env.L2L_BUCKET)).data[p.u];
+  if (expectedUserId && p.u !== expectedUserId) return null;
+  const user = users[p.u];
   if (!user || user.sv !== p.sv || !user.hash) return null;
   return { id: user.id, role: user.role, tutorialSeen: !!user.tutorialSeenAt };
+}
+
+/** The signed-in user for this request, or null. Role always comes from the server's user file, never from the cookie. */
+export async function getSession(request: Request, env: Env): Promise<SessionUser | null> {
+  if (!env.SESSION_SECRET || !env.L2L_BUCKET) return null;
+  const cookies = parseCookies(request).filter(([k]) => k === COOKIE || k.startsWith(`${COOKIE}_`));
+  if (cookies.length === 0) return null;
+
+  const requested = request.headers.get(USER_HEADER)?.trim() || '';
+  const users = (await db.users(env.L2L_BUCKET)).data;
+
+  if (requested) {
+    if (!USER_ID_RE.test(requested)) return null;
+    const named = cookies.find(([k]) => k === cookieNameFor(requested))?.[1];
+    if (named) return await verifySessionToken(named, env.SESSION_SECRET, users, requested);
+    const legacy = cookies.find(([k]) => k === COOKIE)?.[1];
+    if (legacy) return await verifySessionToken(legacy, env.SESSION_SECRET, users, requested);
+    return null;
+  }
+
+  const legacy = cookies.find(([k]) => k === COOKIE)?.[1];
+  if (legacy) {
+    const u = await verifySessionToken(legacy, env.SESSION_SECRET, users);
+    if (u) return u;
+  }
+  const valid: SessionUser[] = [];
+  const seen = new Set<string>();
+  for (const [k, v] of cookies) {
+    if (!k.startsWith(`${COOKIE}_`)) continue;
+    const id = k.slice(COOKIE.length + 1);
+    if (!USER_ID_RE.test(id) || seen.has(id)) continue;
+    const u = await verifySessionToken(v, env.SESSION_SECRET, users, id);
+    if (u) { seen.add(u.id); valid.push(u); }
+  }
+  return valid.length === 1 ? valid[0] : null;
+}
+
+async function getActiveAccounts(request: Request, env: Env, users: Record<string, UserCred>) {
+  if (!env.SESSION_SECRET || !env.L2L_BUCKET) return [];
+  const cookies = parseCookies(request);
+  const found: SessionUser[] = [];
+  const seen = new Set<string>();
+  for (const [k, v] of cookies) {
+    if (k === COOKIE) {
+      const u = await verifySessionToken(v, env.SESSION_SECRET, users);
+      if (u && !seen.has(u.id)) { seen.add(u.id); found.push(u); }
+    } else if (k.startsWith(`${COOKIE}_`)) {
+      const id = k.slice(COOKIE.length + 1);
+      if (!USER_ID_RE.test(id) || seen.has(id)) continue;
+      const u = await verifySessionToken(v, env.SESSION_SECRET, users, id);
+      if (u) { seen.add(u.id); found.push(u); }
+    }
+  }
+  if (found.length === 0) return [];
+  const dir = (await db.directory(env.L2L_BUCKET)).data;
+  return found.map((s) => {
+    const person = s.role === 'client'
+      ? dir?.clients.find((c) => c.id === s.id)
+      : dir?.staff.find((st) => st.id === s.id);
+    const email = person?.email ?? users[s.id]?.email ?? '';
+    return { id: s.id, name: person?.name ?? email, email, role: s.role };
+  });
 }
 
 export async function requireUser(request: Request, env: Env): Promise<SessionUser> {
@@ -122,7 +199,8 @@ export async function status(request: Request, env: Env) {
   const users = (await db.users(env.L2L_BUCKET!)).data;
   const needsBootstrap = !Object.values(users).some((u) => u.role === 'admin');
   const user = await getSession(request, env);
-  return json({ mode: 'cloud', configured: true, needsBootstrap, user, canEmail: mailConfigured(env) });
+  const accounts = await getActiveAccounts(request, env, users);
+  return json({ mode: 'cloud', configured: true, needsBootstrap, user, accounts, canEmail: mailConfigured(env) });
 }
 
 /** Creates the very first admin. Only works while no admin exists, and only with the BOOTSTRAP_KEY secret. */
@@ -183,9 +261,27 @@ export async function login(request: Request, env: Env) {
   return json({ ok: true, user: { id: user.id, role: user.role, tutorialSeen: !!user.tutorialSeenAt } }, 200, { 'Set-Cookie': await setSessionCookie(request, env, user) });
 }
 
-export async function logout(request: Request) {
+export async function logout(request: Request, env: Env) {
   assertSameOriginWrite(request);
-  return json({ ok: true }, 200, { 'Set-Cookie': clearCookie(request) });
+  const body = await readBody<{ userId?: unknown }>(request, 4_000).catch(() => ({} as { userId?: unknown }));
+  const target = (typeof body.userId === 'string' && body.userId.trim()) || request.headers.get(USER_HEADER)?.trim() || '';
+  const headers = new Headers();
+  const cookies = parseCookies(request);
+
+  if (target && USER_ID_RE.test(target)) {
+    headers.append('Set-Cookie', clearCookie(request, cookieNameFor(target)));
+    const legacy = cookies.find(([k]) => k === COOKIE)?.[1];
+    if (legacy && env.SESSION_SECRET) {
+      const p = await verifyToken<{ u: string }>(legacy, env.SESSION_SECRET);
+      if (p?.u === target) headers.append('Set-Cookie', clearCookie(request, COOKIE));
+    }
+  } else {
+    headers.append('Set-Cookie', clearCookie(request, COOKIE));
+    for (const [k] of cookies) {
+      if (k.startsWith(`${COOKIE}_`)) headers.append('Set-Cookie', clearCookie(request, k));
+    }
+  }
+  return json({ ok: true }, 200, headers);
 }
 
 /** Admin creates a one-time invite (also used to reset a forgotten passcode). */

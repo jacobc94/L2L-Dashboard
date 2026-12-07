@@ -575,6 +575,7 @@ export function applyDirectoryChanges(dir: DirectoryFile, changes: Change[], ctx
         if (i >= 0 && d.staff[i].role === 'admin' && s.role !== 'admin' && d.staff.filter((x) => x.role === 'admin').length <= 1) fail('There must be at least one admin.');
         const item: Staff = {
           id: String(s.id), name: str(s.name, 'Name', 200, true).trim(), title: str(s.title, 'Title', 200), email, role: s.role as Staff['role'],
+          ...(s.role === 'admin' && typeof s.isCoach === 'boolean' ? { isCoach: s.isCoach } : {}),
           credentials: str(s.credentials, 'Credentials', 100) || undefined, bio: str(s.bio, 'Bio', 1000) || undefined,
           timezone: str(s.timezone, 'Timezone', 60) || 'Pacific Time', availability: checkAvailability(s.availability ?? []),
         };

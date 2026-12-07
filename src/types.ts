@@ -7,6 +7,8 @@ export interface Staff {
   title: string;
   email: string;
   role: 'admin' | 'coach';
+  /** For admins: whether they also coach clients. Coaches are always coaches. */
+  isCoach?: boolean;
   credentials?: string;
   bio?: string;
   /** Demo mode only; real accounts never store or send a passcode to the browser */

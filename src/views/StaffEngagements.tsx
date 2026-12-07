@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowLeft, Briefcase, Download, Pause, Play, Plus, Search, Send, CheckCheck, Users } from 'lucide-react';
 import { Avatar, Badge, Btn, Card, CardHeader, Empty, Field, HoursBar, Input, Modal, PageHeader, Select, Tabs, Textarea, cx } from '../components/ui';
 import { go, useStore } from '../store';
-import { STATUS_LABEL, STATUS_TONE, useDirectory, useMyEngagements, useViewer } from '../hooks';
+import { STATUS_LABEL, STATUS_TONE, isStaffCoach, useDirectory, useMyEngagements, useViewer } from '../hooks';
 import { Engagement, EngagementType } from '../types';
 import { summarizeHours } from '../utils/hours';
 import { addDays, fmtDate, fmtDateTime, fmtHours, nowIso, parseDate, toIsoDate, todayIso } from '../utils/dates';
@@ -93,7 +93,9 @@ function NewEngagementModal({ onClose }: { onClose: () => void }) {
   const [type, setType] = React.useState<EngagementType>('Executive Coaching');
   const [orgId, setOrgId] = React.useState(state.orgs[0]?.id ?? '');
   const [picked, setPicked] = React.useState<string[]>([]);
-  const [coachId, setCoachId] = React.useState(v.role === 'coach' ? v.id : state.staff.find((s) => s.availability.length)?.id ?? state.staff[0]?.id ?? '');
+  const coaches = state.staff.filter(isStaffCoach);
+  const selectableCoaches = coaches.length > 0 ? coaches : state.staff;
+  const [coachId, setCoachId] = React.useState(v.role === 'coach' ? v.id : selectableCoaches[0]?.id ?? '');
   const [start, setStart] = React.useState(addDays(todayIso(), 14));
   const [months, setMonths] = React.useState(6);
   const [hours, setHours] = React.useState(type === 'Executive Coaching' ? 16 : 24);
@@ -132,7 +134,7 @@ function NewEngagementModal({ onClose }: { onClose: () => void }) {
             </div>
           )}
         </Field>
-        <Field label="Coach"><Select value={coachId} onChange={(e) => setCoachId(e.target.value)} disabled={v.role === 'coach'}>{state.staff.filter((s) => s.availability.length > 0 || s.id === coachId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
+        <Field label="Coach"><Select value={coachId} onChange={(e) => setCoachId(e.target.value)} disabled={v.role === 'coach'}>{selectableCoaches.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
         <Field label="Contracted hours"><Input type="number" min="1" step="0.5" value={hours} onChange={(e) => setHours(Number(e.target.value))} /></Field>
         <Field label="Start date"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
         <Field label="Length (months)"><Select value={months} onChange={(e) => setMonths(Number(e.target.value))}>{[3, 4, 6, 9, 12].map((m) => <option key={m} value={m}>{m}</option>)}</Select></Field>
@@ -211,7 +213,7 @@ export function EngagementWorkspace({ id, tab }: { id: string; tab?: string }) {
             <Card className="space-y-4 p-5">
               <Field label="Coach">
                 {v.isAdmin ? (
-                  <Select value={e.coachId} onChange={(ev) => set((x) => { x.coachId = ev.target.value; })}>{state.staff.filter((s) => s.availability.length > 0 || s.id === e.coachId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
+                  <Select value={e.coachId} onChange={(ev) => set((x) => { x.coachId = ev.target.value; })}>{state.staff.filter((s) => isStaffCoach(s) || s.id === e.coachId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
                 ) : <p className="text-sm font-semibold">{coach?.name}</p>}
               </Field>
               <Field label="Weekly check-in opens">

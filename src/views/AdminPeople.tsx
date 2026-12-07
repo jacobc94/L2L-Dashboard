@@ -2,7 +2,7 @@ import React from 'react';
 import { Building2, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react';
 import { Avatar, Badge, Btn, Card, CardHeader, Empty, Field, Input, Modal, PageHeader, Select, Textarea } from '../components/ui';
 import { go, useStore } from '../store';
-import { STATUS_LABEL } from '../hooks';
+import { STATUS_LABEL, isStaffCoach } from '../hooks';
 import { Client, Organization, Staff } from '../types';
 import { uid } from '../utils/id';
 import { removeStaff } from '../utils/actions';
@@ -128,8 +128,14 @@ export function TeamPage() {
                 <div className="min-w-0 flex-1">
                   <p className="font-display font-bold">{s.name}{s.credentials && <span className="font-normal text-brand-400">, {s.credentials}</span>}</p>
                   <p className="text-xs text-brand-500">{s.title}</p>
-                  <div className="mt-2 flex flex-wrap gap-1.5"><Badge tone={s.role === 'admin' ? 'crimson' : 'teal'}>{s.role === 'admin' ? 'Admin' : 'Coach'}</Badge><Badge>{active} active · {mine.length} total</Badge><Badge tone={s.availability.length ? 'green' : 'neutral'}>{s.availability.length ? `${s.availability.length} availability windows` : 'Not bookable'}</Badge>{mode === 'cloud' && s.joined === false && <Badge tone="amber">Not signed in yet</Badge>}</div>
-                  {s.role === 'coach' && !s.availability.length && <button onClick={() => go('/schedule')} className="mt-2 text-xs font-bold text-crimson-700 hover:underline">Set their availability →</button>}
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <Badge tone={s.role === 'admin' ? 'crimson' : 'teal'}>{s.role === 'admin' ? 'Admin' : 'Coach'}</Badge>
+                    {s.role === 'admin' && isStaffCoach(s) && <Badge tone="teal">Coach</Badge>}
+                    {(isStaffCoach(s) || mine.length > 0) && <Badge>{active} active · {mine.length} total</Badge>}
+                    {(isStaffCoach(s) || s.availability.length > 0) && <Badge tone={s.availability.length ? 'green' : 'neutral'}>{s.availability.length ? `${s.availability.length} availability windows` : 'Not bookable'}</Badge>}
+                    {mode === 'cloud' && s.joined === false && <Badge tone="amber">Not signed in yet</Badge>}
+                  </div>
+                  {isStaffCoach(s) && !s.availability.length && <button onClick={() => go('/schedule')} className="mt-2 text-xs font-bold text-crimson-700 hover:underline">Set their availability →</button>}
                 </div>
                 {mode === 'cloud' && s.id !== me?.id && <Btn size="sm" variant={s.joined ? 'ghost' : 'secondary'} onClick={() => setInviting(s)}>{s.joined ? 'Reset password' : 'Invite'}</Btn>}
                 <Btn size="sm" variant="ghost" aria-label={`Edit ${s.name}`} icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setEditing(s)} />
@@ -160,6 +166,12 @@ function StaffModal({ staff, isSelf, onClose, onRemove }: { staff?: Staff; isSel
         <Field label="Title" className="sm:col-span-2"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
         <Field label="Email (their sign-in)" hint={taken ? 'That email is already used by someone else.' : undefined}><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         <Field label="Role" hint={isSelf ? 'You can\'t change your own role.' : undefined}><Select value={f.role} disabled={isSelf} onChange={(e) => setF({ ...f, role: e.target.value as Staff['role'] })}><option value="coach">Coach — sees only their clients</option><option value="admin">Admin — sees everything</option></Select></Field>
+        {f.role === 'admin' && (
+          <label className="flex items-center gap-2 text-sm text-brand-700 dark:text-brand-200 sm:col-span-2">
+            <input type="checkbox" className="h-4 w-4 accent-brand-700" checked={isStaffCoach(f)} onChange={(e) => setF({ ...f, isCoach: e.target.checked })} />
+            Also coaches clients (appears in coach lists and booking availability)
+          </label>
+        )}
         <Field label="Bio" className="sm:col-span-2"><Textarea rows={2} value={f.bio ?? ''} onChange={(e) => setF({ ...f, bio: e.target.value })} /></Field>
       </div>
       <p className="mt-3 text-xs text-brand-400">Set bookable hours on the Schedule page.</p>
@@ -173,7 +185,7 @@ function RemoveStaffModal({ person, onClose }: { person: Staff; onClose: () => v
   const live = owned.filter((e) => e.status !== 'Completed');
   const upcoming = state.sessions.filter((s) => s.coachId === person.id && (s.status === 'scheduled' || s.status === 'requested')).length;
   const others = state.staff.filter((s) => s.id !== person.id);
-  const [to, setTo] = React.useState(others.find((s) => s.availability.length > 0)?.id ?? others[0]?.id ?? '');
+  const [to, setTo] = React.useState(others.find(isStaffCoach)?.id ?? others[0]?.id ?? '');
   const [error, setError] = React.useState('');
   const needsCover = owned.length > 0;
   const confirm = () => {

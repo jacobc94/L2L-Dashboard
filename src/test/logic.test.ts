@@ -8,6 +8,7 @@ import { bookSession, removeStaff, logSession, maybeActivate, setTaskDone, signC
 import { renderContract } from '../utils/contractText';
 import { quickbooksInvoiceRows } from '../utils/quickbooks';
 import { buildIcs } from '../utils/ics';
+import { isStaffCoach } from '../hooks';
 import { AppState } from '../types';
 
 // Wednesday 4 Nov 2026, 10:00 local
@@ -219,5 +220,18 @@ describe('ics export', () => {
     expect(ics).toContain('X-WR-CALNAME:Cal\\; Name');
     expect(ics).toContain('SUMMARY:Session\\; A\\, B');
     expect(ics).toContain('DESCRIPTION:Coaching Session (Zoom)\\nLine 1\\; with\\, comma\\\\slash\\nLine 2');
+  });
+});
+
+describe('isStaffCoach', () => {
+  const base = { id: 'st_1', name: 'Test', title: '', email: 't@example.com', timezone: 'Pacific Time', availability: [] as { day: number; start: string; end: string }[] };
+  it('always treats role=coach as a coach even without availability', () => {
+    expect(isStaffCoach({ ...base, role: 'coach', availability: [] })).toBe(true);
+  });
+  it('excludes non-coaching admins and respects explicit isCoach flag', () => {
+    expect(isStaffCoach({ ...base, role: 'admin', availability: [] })).toBe(false);
+    expect(isStaffCoach({ ...base, role: 'admin', isCoach: false, availability: [{ day: 1, start: '09:00', end: '10:00' }] })).toBe(false);
+    expect(isStaffCoach({ ...base, role: 'admin', isCoach: true, availability: [] })).toBe(true);
+    expect(isStaffCoach({ ...base, role: 'admin', availability: [{ day: 1, start: '09:00', end: '10:00' }] })).toBe(true);
   });
 });

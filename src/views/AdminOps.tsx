@@ -11,7 +11,7 @@ import { toCsv } from '../utils/csv';
 import { QB_HEADER, quickbooksInvoiceRows } from '../utils/quickbooks';
 import { downloadFile } from '../utils/ics';
 import { uid } from '../utils/id';
-import { api, ApiError } from '../api';
+import { api, ApiError, tabAuthHeaders } from '../api';
 import { STATE_VERSION } from '../data/seed';
 import { PasscodeCard } from './ProfilePage';
 
@@ -347,7 +347,7 @@ function CloudAccountCards() {
       <Card>
         <CardHeader title="Backup" subtitle="Everything in the portal, as one JSON file. Keep it somewhere private." />
         <div className="p-5"><Btn variant="secondary" icon={<Download className="h-4 w-4" />} onClick={async () => {
-          const res = await fetch('/api/export', { credentials: 'same-origin' });
+          const res = await fetch('/api/export', { credentials: 'same-origin', headers: tabAuthHeaders() });
           if (res.ok) downloadFile(`l2l-backup-${new Date().toISOString().slice(0, 10)}.json`, await res.text(), 'application/json');
         }}>Download full backup</Btn></div>
       </Card>

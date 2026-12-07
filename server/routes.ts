@@ -20,7 +20,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       case 'auth/status': need('GET'); return await status(request, env);
       case 'auth/bootstrap': need('POST'); return await bootstrap(request, env);
       case 'auth/login': need('POST'); return await login(request, env);
-      case 'auth/logout': need('POST'); return await logout(request);
+      case 'auth/logout': need('POST'); return await logout(request, env);
       case 'auth/join': need('POST'); return await join(request, env);
       case 'auth/invite': need('POST'); return await invite(request, env, await requireUser(request, env));
       case 'auth/request-reset': need('POST'); return await requestReset(request, env);

@@ -51,6 +51,10 @@ export function useDirectory() {
   }, [state.clients, state.staff, state.orgs]);
 }
 
+/** Whether a staff member coaches clients (coaches always do; admins only if marked or already have availability). */
+export const isStaffCoach = (s: Staff): boolean =>
+  s.role === 'coach' || (s.isCoach ?? s.availability.length > 0);
+
 export const STATUS_TONE = { 'Pre-program': 'amber', Active: 'green', Paused: 'neutral', Completed: 'blue' } as const;
 
 /** Plain-language status. The stored value stays "Pre-program". */

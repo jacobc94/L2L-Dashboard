@@ -6,7 +6,7 @@ import { autoActivateAll } from './utils/actions';
 import { diffState, StateChange } from './utils/diff';
 import { setBusinessTimezone } from './utils/dates';
 import { deriveReminders, remindersFor } from './utils/reminders';
-import { api, ApiError, detectBackend } from './api';
+import { ActiveAccount, api, ApiError, detectBackend, getTabUserId, setTabUserId } from './api';
 
 const STATE_KEY = 'l2l_portal_state_v1';
 const AUTH_KEY = 'l2l_portal_auth_v1';
@@ -53,10 +53,14 @@ interface StoreValue {
   configProblems: string[] | null;
   needsBootstrap: boolean;
   canEmail: boolean;
+  /** Cloud mode: accounts that already have an active session cookie in this browser */
+  cloudAccounts: ActiveAccount[];
   signIn: (email: string, code: string) => Promise<string | null>;
   bootstrap: (v: { key: string; name: string; email: string; passcode: string }) => Promise<string | null>;
   join: (v: { email: string; code: string; passcode: string }) => Promise<string | null>;
   resetPasscode: (v: { email: string; token: string; passcode: string }) => Promise<string | null>;
+  continueAs: (userId: string) => Promise<string | null>;
+  signOutAccount: (userId: string) => Promise<void>;
   signInAs: (role: Role, id: string) => void;
   signOut: () => void;
   markTutorialSeen: () => void;
@@ -93,6 +97,7 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
   const [configProblems, setConfigProblems] = React.useState<string[] | null>(null);
   const [needsBootstrap, setNeedsBootstrap] = React.useState(false);
   const [canEmail, setCanEmail] = React.useState(false);
+  const [cloudAccounts, setCloudAccounts] = React.useState<ActiveAccount[]>([]);
   const [syncError, setSyncError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const modeRef = React.useRef<Mode>(mode);
@@ -117,7 +122,7 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
       if (cancelled) return;
       if (!cloud) {
         setState(demoStorage.load() ?? buildSeed());
-        try { setAuth(JSON.parse(localStorage.getItem(AUTH_KEY) || 'null')); } catch { setAuth(null); }
+        try { setAuth(JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null')); } catch { setAuth(null); }
         setMode('demo');
         return;
       }
@@ -125,7 +130,14 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
       setConfigProblems(cloud.configured ? null : cloud.problems ?? ['Server is not configured']);
       setNeedsBootstrap(cloud.needsBootstrap);
       setCanEmail(!!cloud.canEmail);
-      if (cloud.user) await loadCloud(true);
+      setCloudAccounts(cloud.accounts ?? []);
+      const tabUserId = getTabUserId();
+      if (tabUserId && cloud.user && cloud.user.id === tabUserId) {
+        await loadCloud(true);
+      } else if (tabUserId) {
+        // This tab's previous session expired or was revoked
+        setTabUserId(null);
+      }
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -145,9 +157,12 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
       setAuth(data.user);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
+        const expiredId = getTabUserId();
+        setTabUserId(null);
         setAuth(null);
         setState(emptyState());
         etagRef.current = null;
+        if (expiredId) setCloudAccounts((prev) => prev.filter((a) => a.id !== expiredId));
       }
       // other errors (offline, 5xx): keep what we have and try again on the next poll
     }
@@ -213,12 +228,13 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
     setAuth(a);
     if (initial) return; // in-memory sandbox: never touch stored sign-in
     try {
-      if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a));
-      else localStorage.removeItem(AUTH_KEY);
+      if (a) sessionStorage.setItem(AUTH_KEY, JSON.stringify(a));
+      else sessionStorage.removeItem(AUTH_KEY);
     } catch { /* ignore */ }
   };
 
-  const afterAuth = async () => {
+  const afterAuth = async (userId?: string) => {
+    if (userId) setTabUserId(userId);
     etagRef.current = null;
     setNeedsBootstrap(false);
     await loadCloud(true);
@@ -226,7 +242,11 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
 
   const signIn = async (email: string, code: string): Promise<string | null> => {
     if (modeRef.current === 'cloud') {
-      try { await api('auth/login', { body: { email, passcode: code } }); await afterAuth(); return null; }
+      try {
+        const { data } = await api<{ user: AuthSession }>('auth/login', { body: { email, passcode: code } });
+        await afterAuth(data.user.id);
+        return null;
+      }
       catch (e) { return e instanceof ApiError ? e.message : 'Could not reach the server.'; }
     }
     const e = email.trim().toLowerCase();
@@ -246,24 +266,52 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
   };
 
   const bootstrap: StoreValue['bootstrap'] = async (v) => {
-    try { await api('auth/bootstrap', { body: v }); await afterAuth(); return null; }
+    try {
+      const { data } = await api<{ user: AuthSession }>('auth/bootstrap', { body: v });
+      await afterAuth(data.user.id);
+      return null;
+    }
     catch (e) { return e instanceof ApiError ? e.message : 'Could not reach the server.'; }
   };
   const join: StoreValue['join'] = async (v) => {
-    try { await api('auth/join', { body: v }); await afterAuth(); return null; }
+    try {
+      const { data } = await api<{ user: AuthSession }>('auth/join', { body: v });
+      await afterAuth(data.user.id);
+      return null;
+    }
     catch (e) { return e instanceof ApiError ? e.message : 'Could not reach the server.'; }
   };
   const resetPasscode: StoreValue['resetPasscode'] = async (v) => {
-    try { await api('auth/reset', { body: v }); await afterAuth(); return null; }
+    try {
+      const { data } = await api<{ user: AuthSession }>('auth/reset', { body: v });
+      await afterAuth(data.user.id);
+      return null;
+    }
     catch (e) { return e instanceof ApiError ? e.message : 'Could not reach the server.'; }
+  };
+  const continueAs: StoreValue['continueAs'] = async (userId) => {
+    setTabUserId(userId);
+    etagRef.current = null;
+    await loadCloud(true);
+    if (!getTabUserId()) return 'That session has expired. Please sign in again.';
+    return null;
+  };
+  const signOutAccount: StoreValue['signOutAccount'] = async (userId) => {
+    setCloudAccounts((prev) => prev.filter((a) => a.id !== userId));
+    await api('auth/logout', { method: 'POST', body: { userId } }).catch(() => undefined);
   };
 
   const signOut = () => {
     if (modeRef.current === 'cloud') {
-      api('auth/logout', { method: 'POST', body: {} }).catch(() => undefined);
+      const id = getTabUserId() ?? auth?.id ?? null;
+      api('auth/logout', { method: 'POST', body: id ? { userId: id } : {} })
+        .then(() => detectBackend().then((c) => { if (c?.accounts) setCloudAccounts(c.accounts); }))
+        .catch(() => undefined);
+      setTabUserId(null);
       setAuth(null);
       setState(emptyState());
       etagRef.current = null;
+      if (id) setCloudAccounts((prev) => prev.filter((a) => a.id !== id));
     } else persistDemoAuth(null);
   };
 
@@ -272,7 +320,7 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
       if (!cur || cur.tutorialSeen) return cur;
       const next = { ...cur, tutorialSeen: true };
       if (modeRef.current !== 'cloud' && !initial && typeof window !== 'undefined') {
-        try { window.localStorage.setItem(AUTH_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+        try { window.sessionStorage.setItem(AUTH_KEY, JSON.stringify(next)); } catch { /* ignore */ }
       }
       return next;
     });
@@ -296,8 +344,8 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
   const value: StoreValue = {
     mode, state, auth: me ? auth : null, me,
     isStaff: auth?.role === 'admin' || auth?.role === 'coach',
-    isAdmin, configProblems, needsBootstrap, canEmail,
-    signIn, bootstrap, join, resetPasscode,
+    isAdmin, configProblems, needsBootstrap, canEmail, cloudAccounts,
+    signIn, bootstrap, join, resetPasscode, continueAs, signOutAccount,
     signInAs: (role, id) => persistDemoAuth({ role, id }),
     signOut, markTutorialSeen, mutate,
     resetDemo: () => setState(buildSeed()),

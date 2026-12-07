@@ -2,7 +2,7 @@ import React from 'react';
 import { CalendarCheck, ChevronLeft, ChevronRight, Clock, Plus, X } from 'lucide-react';
 import { Badge, Btn, Card, CardHeader, Empty, Field, Input, PageHeader, Segmented, Select, cx } from '../components/ui';
 import { go, useStore } from '../store';
-import { useDirectory, useMyEngagements, useViewer } from '../hooks';
+import { isStaffCoach, useDirectory, useMyEngagements, useViewer } from '../hooks';
 import { AvailabilityBlock, Session, Staff } from '../types';
 import { DAY_NAMES, DAY_SHORT, addDays, fmtDate, fmtDateTime, fmtTime, nowIso, parseDate, parseDateTime, todayIso, weekStart } from '../utils/dates';
 import { setSessionStatus } from '../utils/actions';
@@ -19,7 +19,8 @@ export function SchedulePage() {
   const dir = useDirectory();
   const engs = useMyEngagements();
   const ids = new Set(engs.map((e) => e.id));
-  const coaches = state.staff.filter((s) => s.role === 'coach' || s.availability.length > 0 || s.id === v.id || state.engagements.some((e) => e.coachId === s.id));
+  const coaches = state.staff.filter((s) => isStaffCoach(s) || state.engagements.some((e) => e.coachId === s.id));
+  const bookableStaff = v.isAdmin ? state.staff.filter(isStaffCoach) : state.staff.filter((s) => s.id === v.id);
   const [coachFilter, setCoachFilter] = React.useState<string>(v.isAdmin ? 'all' : v.id);
   const [view, setView] = React.useState<'week' | 'agenda'>(typeof window !== 'undefined' && window.innerWidth < 768 ? 'agenda' : 'week');
   const [wk, setWk] = React.useState(weekStart(todayIso()));
@@ -133,7 +134,7 @@ export function SchedulePage() {
         </Card>
       )}
 
-      <AvailabilityEditor staffList={v.isAdmin ? state.staff.filter((s) => s.role === 'coach' || s.availability.length > 0 || s.id === v.id) : state.staff.filter((s) => s.id === v.id)} initialId={v.id} />
+      <AvailabilityEditor staffList={bookableStaff} initialId={bookableStaff.some((s) => s.id === v.id) ? v.id : bookableStaff[0]?.id ?? ''} />
     </>
   );
 }
@@ -142,7 +143,7 @@ function AvailabilityEditor({ staffList, initialId }: { staffList: Staff[]; init
   const { mutate } = useStore();
   const [who, setWho] = React.useState(staffList.find((s) => s.id === initialId)?.id ?? staffList[0]?.id);
   const [draft, setDraft] = React.useState<AvailabilityBlock>({ day: 2, start: '09:00', end: '12:00' });
-  const person = staffList.find((s) => s.id === who);
+  const person = staffList.find((s) => s.id === who) ?? staffList[0];
   if (!person) return null;
   const blocks = [...person.availability].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
   const valid = draft.end > draft.start;
@@ -150,7 +151,7 @@ function AvailabilityEditor({ staffList, initialId }: { staffList: Staff[]; init
   return (
     <Card data-tour="schedule-availability" className="mt-6">
       <CardHeader title="Booking availability" subtitle="Clients can only book inside these windows (minus anything already on the calendar)." icon={<Clock className="h-5 w-5" />}
-        action={staffList.length > 1 && <Select className="w-auto" aria-label="Staff member" value={who} onChange={(e) => setWho(e.target.value)}>{staffList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>} />
+        action={staffList.length > 1 && <Select className="w-auto" aria-label="Staff member" value={person.id} onChange={(e) => setWho(e.target.value)}>{staffList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>} />
       <div className="p-5">
         {blocks.length === 0 ? <p className="mb-4 text-sm text-brand-500">No availability set — clients can't self-book with {person.name.split(' ')[0]} yet.</p> : (
           <ul className="mb-4 flex flex-wrap gap-2">

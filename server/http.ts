@@ -1,10 +1,12 @@
 import { HttpError } from './types';
 
-export const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers },
-  });
+export const json = (data: unknown, status = 200, headers: Record<string, string> | Headers = {}) => {
+  const h = new Headers(headers);
+  if (!h.has('Content-Type')) h.set('Content-Type', 'application/json');
+  if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
+  if (!h.has('X-Content-Type-Options')) h.set('X-Content-Type-Options', 'nosniff');
+  return new Response(JSON.stringify(data), { status, headers: h });
+};
 
 export const errorResponse = (e: unknown) => {
   if (e instanceof HttpError) return json({ error: e.message }, e.status);
