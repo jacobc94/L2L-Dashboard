@@ -838,4 +838,38 @@ describe('storage layout', () => {
     });
     expect((await admin.state()).staff.find((s) => s.id === 'st_jacob')?.isCoach).toBe(false);
   });
+
+  it('prevents coaches and admins from confirming appointments requested with another coach', async () => {
+    const priya = await as(PRIYA);
+    const lynne = await as(ADMIN);
+    const jennifer = await as(COACH);
+
+    // Priya's engagement (e_team) is coached by Jennifer (st_jennifer).
+    // Tuesday 2026-11-10 10:00 is inside Jennifer's availability (day 2, 10:00-16:00).
+    const book = await priya.edit((d) => act.bookSession(d, {
+      engagementId: 'e_team', coachId: 'st_jennifer', type: 'Coaching Session', mode: 'Zoom',
+      start: '2026-11-10T10:00', durationMin: 60, requestedBy: 'client',
+    }));
+    expect(book.status).toBe(200);
+    const req = (await priya.state()).sessions.find((s) => s.start === '2026-11-10T10:00')!;
+    expect(req.status).toBe('requested');
+
+    // Lynne (admin + coach, but NOT the assigned coach) cannot confirm Jennifer's client's appointment
+    const lynneConfirm = await lynne.edit((d) => act.setSessionStatus(d, req.id, 'scheduled'));
+    expect(lynneConfirm.status).toBe(403);
+    expect(lynneConfirm.json.error).toMatch(/assigned coach/i);
+
+    // Also cannot bypass by reassigning coachId and confirming in one shot
+    const lynneHijack = await lynne.edit((d) => {
+      const s = d.sessions.find((x) => x.id === req.id)!;
+      s.coachId = 'st_lynne';
+      s.status = 'scheduled';
+    });
+    expect(lynneHijack.status).toBe(403);
+
+    // Jennifer (the assigned coach) CAN confirm it
+    const jenConfirm = await jennifer.edit((d) => act.setSessionStatus(d, req.id, 'scheduled'));
+    expect(jenConfirm.status).toBe(200);
+    expect((await priya.state()).sessions.find((s) => s.id === req.id)?.status).toBe('scheduled');
+  });
 });

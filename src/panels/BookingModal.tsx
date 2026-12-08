@@ -50,8 +50,8 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
     let msg = '';
     mutate((d) => {
       if (existing) {
-        rescheduleSession(d, existing.id, chosen, v.role);
-        msg = approval ? `New time requested. ${coachFirst} will confirm before it's on your calendar.` : 'Session moved.';
+        rescheduleSession(d, existing.id, chosen, v.role, v.id);
+        msg = approval || (existing.status === 'requested' && existing.coachId !== v.id) ? `New time requested. ${coachFirst} will confirm before it's on your calendar.` : 'Session moved.';
       } else {
         bookSession(d, {
           engagementId: engagement.id, coachId: coach.id, type, mode, start: chosen, durationMin: duration,

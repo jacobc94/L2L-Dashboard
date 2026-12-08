@@ -27,7 +27,7 @@ export function SchedulePage() {
   const now = nowIso();
 
   const sessions = state.sessions.filter((s) => ids.has(s.engagementId) && (coachFilter === 'all' || s.coachId === coachFilter) && s.status !== 'cancelled');
-  const requests = sessions.filter((s) => s.status === 'requested').sort((a, b) => a.start.localeCompare(b.start));
+  const requests = sessions.filter((s) => s.status === 'requested' && s.coachId === v.id).sort((a, b) => a.start.localeCompare(b.start));
   const days = Array.from({ length: 7 }, (_, i) => addDays(wk, i));
   const shaded = coachFilter !== 'all' ? state.staff.find((s) => s.id === coachFilter) : undefined;
   const agenda = sessions.filter((s) => s.start >= now.slice(0, 10)).sort((a, b) => a.start.localeCompare(b.start));

@@ -240,6 +240,9 @@ function upsertSession(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx
   }
 
   if (!canManage(ctx, e)) fail('You can\'t change another coach\'s engagement.');
+  if (old?.status === 'requested' && next.status === 'scheduled' && (old.coachId !== ctx.user.id || next.coachId !== ctx.user.id)) {
+    fail('Only the assigned coach can confirm this appointment.');
+  }
   if (!SESSION_TYPES.includes(next.type) || !MODES.includes(next.mode) || !SESSION_STATUS.includes(next.status)) fail('Unknown session type, format or status.');
   if (!DATETIME_RE.test(next.start)) fail('Bad start time.');
   num(next.durationMin, 'Length', 5, 600);

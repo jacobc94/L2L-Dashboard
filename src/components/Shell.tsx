@@ -35,7 +35,7 @@ export function useNav(): NavItem[] {
     ];
   }
   const awaiting = state.checkIns.filter((c) => ids.has(c.engagementId) && !c.coachResponse).length;
-  const requests = state.sessions.filter((s) => ids.has(s.engagementId) && s.status === 'requested').length;
+  const requests = state.sessions.filter((s) => ids.has(s.engagementId) && s.status === 'requested' && s.coachId === v.id).length;
   const common: NavItem[] = [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className={i} /> },
     { id: 'engagements', label: v.isAdmin ? 'Programs' : 'My Clients', icon: <Briefcase className={i} /> },

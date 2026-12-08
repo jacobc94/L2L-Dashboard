@@ -114,7 +114,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {s.status === 'requested' && v.isStaff && (
+                    {s.status === 'requested' && s.coachId === v.id && (
                       <Btn size="sm" icon={<CheckCircle2 className="h-3.5 w-3.5" />} onClick={() => mutate((d) => setSessionStatus(d, s.id, 'scheduled'))}>Confirm</Btn>
                     )}
                     {pastDue && v.isStaff && s.status === 'scheduled' && <Btn size="sm" variant="accent" onClick={() => setLogging(s)}>Log session</Btn>}
@@ -127,7 +127,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
                       </>
                     )}
                     {!pastDue && <Btn size="sm" variant="secondary" onClick={() => setBooking(s)}>Reschedule</Btn>}
-                    {!pastDue && <Btn size="sm" variant="danger" onClick={() => setCancelling(s)}>{s.status === 'requested' && v.isStaff ? 'Decline' : 'Cancel'}</Btn>}
+                    {!pastDue && <Btn size="sm" variant="danger" onClick={() => setCancelling(s)}>{s.status === 'requested' && s.coachId === v.id ? 'Decline' : 'Cancel'}</Btn>}
                   </div>
                 </li>
               );

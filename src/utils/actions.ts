@@ -87,12 +87,15 @@ export function setSessionStatus(d: AppState, sessionId: string, status: Session
   if (status === 'cancelled') s.cancelReason = reason;
 }
 
-export function rescheduleSession(d: AppState, sessionId: string, start: string, byRole: Role) {
+export function rescheduleSession(d: AppState, sessionId: string, start: string, byRole: Role, byUserId?: string) {
   const s = d.sessions.find((x) => x.id === sessionId);
   if (!s) return;
   s.start = start;
-  // A client-initiated move needs the coach to re-confirm when approval is required
-  s.status = byRole === 'client' && d.settings.requireApproval ? 'requested' : 'scheduled';
+  // A client-initiated move needs the coach to re-confirm when approval is required;
+  // a non-assigned staff member (e.g. an admin) rescheduling a request cannot confirm it for the coach.
+  if (byRole === 'client' && d.settings.requireApproval) s.status = 'requested';
+  else if (s.status === 'requested' && byUserId && byUserId !== s.coachId) s.status = 'requested';
+  else s.status = 'scheduled';
   if (byRole === 'client') s.requestedBy = 'client';
 }
 
