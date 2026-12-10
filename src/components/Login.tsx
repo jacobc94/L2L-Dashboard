@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, ArrowRight, Info, KeyRound, Lock, X } from 'lucide-react';
-import { Avatar, Btn, Field, Input, Logo } from './ui';
+import { Avatar, Btn, Field, Input, Logo, PasswordInput } from './ui';
 import { ThemeToggle } from '../theme';
 import { useStore } from '../store';
 import { api, ApiError } from '../api';
@@ -147,16 +147,16 @@ export function Login() {
           ) : <form onSubmit={submit} className="mt-6 space-y-4">
             {view === 'setup' && (
               <>
-                <Field label="Setup key"><Input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" required /></Field>
+                <Field label="Setup key"><PasswordInput value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" required /></Field>
                 <Field label="Your name"><Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required /></Field>
               </>
             )}
             <Field label="Email"><Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
             {view === 'join' && <Field label="Invite code"><Input value={invite} onChange={(e) => setInvite(e.target.value)} autoComplete="one-time-code" className="font-mono tracking-wider" required /></Field>}
             {view !== 'request-reset' && <Field label={view === 'signin' ? 'Password' : 'Choose a password'} hint={view !== 'signin' ? 'At least 10 characters. A few random words works well.' : undefined}>
-              <Input type="password" autoComplete={view === 'signin' ? 'current-password' : 'new-password'} value={code} onChange={(e) => setCode(e.target.value)} required />
+              <PasswordInput autoComplete={view === 'signin' ? 'current-password' : 'new-password'} value={code} onChange={(e) => setCode(e.target.value)} required />
             </Field>}
-            {view !== 'signin' && view !== 'request-reset' && <Field label="Confirm password"><Input type="password" autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} required /></Field>}
+            {view !== 'signin' && view !== 'request-reset' && <Field label="Confirm password"><PasswordInput autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} required /></Field>}
             {error && <p role="alert" className="rounded-lg bg-crimson-50 p-3 text-sm font-semibold text-crimson-700 dark:bg-crimson-900/40 dark:text-crimson-300">{error}</p>}
             <Btn type="submit" variant="accent" className="w-full" disabled={busy} icon={view === 'signin' ? <Lock className="h-4 w-4" /> : <KeyRound className="h-4 w-4" />}>
               {busy ? 'One moment…' : view === 'signin' ? 'Sign in' : view === 'join' ? 'Create my account' : view === 'setup' ? 'Create admin account' : view === 'reset' ? 'Reset password' : 'Send reset link'}

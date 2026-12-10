@@ -47,6 +47,8 @@ export interface TutorialStep {
   tip: string;
   /** Optional interactive nudge when spotlighting live controls */
   tryPrompt?: string;
+  /** Included in the short “essentials” first-login tour (~2 min) */
+  essentials?: boolean;
 }
 
 export interface TutorialFaq {
@@ -80,6 +82,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     chapter: '1. Getting Oriented',
     title: 'Welcome to Your L2L Coaching Portal',
     icon: 'sparkles',
+    essentials: true,
     getRoute: () => '/home',
     pageLabel: 'Portal Overview',
     summary:
@@ -97,6 +100,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     chapter: '1. Getting Oriented',
     title: 'Sidebar Navigation & Unread Badges',
     icon: 'compass',
+    essentials: true,
     getRoute: () => '/home',
     pageLabel: 'Main Navigation',
     target: 'sidebar-nav',
@@ -134,6 +138,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     chapter: '2. Home & Program Journey',
     title: 'Next Session, Quick Booking & Last Session Recap',
     icon: 'home',
+    essentials: true,
     getRoute: () => '/home',
     pageLabel: 'Home',
     target: 'client-next-session',
@@ -207,6 +212,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     chapter: '3. Sessions, Hours & Agreement',
     title: 'Booking, Calendar Sync & Rescheduling Sessions',
     icon: 'calendar',
+    essentials: true,
     getRoute: () => '/sessions',
     pageLabel: 'Sessions & Hours',
     target: 'sessions-upcoming',
@@ -242,6 +248,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     chapter: '3. Sessions, Hours & Agreement',
     title: 'Reviewing, E-Signing & Printing Your Agreement',
     icon: 'contract',
+    essentials: true,
     getRoute: () => '/contract',
     pageLabel: 'Agreement',
     target: 'contract-panel',
@@ -260,6 +267,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     chapter: '4. Weekly Rhythm & Accountability',
     title: 'Weekly Check-ins, Trends & Coach Replies',
     icon: 'checkin',
+    essentials: true,
     getRoute: () => '/checkin',
     pageLabel: 'Weekly Check-in',
     target: 'checkins-panel',
@@ -314,6 +322,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     chapter: '5. Communication, Resources & Account',
     title: 'My Profile, Security & Reopening Help Anytime',
     icon: 'profile',
+    essentials: true,
     getRoute: () => '/profile',
     pageLabel: 'My Profile & Help',
     target: 'profile-page',
@@ -370,7 +379,7 @@ export const CLIENT_FAQS: TutorialFaq[] = [
     category: 'Sessions & Hours',
     question: 'How do I sync coaching sessions with Google Calendar, Outlook, or Apple Calendar?',
     answer:
-      'On the "Sessions & Hours" page under Upcoming, every confirmed session has a "Google Cal" button (opens a pre-filled Google Calendar event in a new tab) and a ".ics" button (downloads a standard calendar file compatible with Outlook, Apple Calendar, and mobile calendars). You can also download all upcoming sessions at once using the top ".ics" button.',
+      'On the "Sessions & Hours" page under Upcoming, every confirmed session has "Add to Google Calendar" (opens a pre-filled event) and "Apple / Outlook" (downloads a calendar file for Apple Calendar, Outlook, and most phone calendars). You can also use "Add all to calendar" at the top of Upcoming. All session times are shown in Pacific Time (L2L’s business timezone).',
   },
   {
     id: 'c-faq-checkin',
@@ -397,6 +406,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
     chapter: '1. Command Center & Navigation',
     title: 'Welcome to the L2L Admin & Practice Portal',
     icon: 'sparkles',
+    essentials: true,
     getRoute: () => '/dashboard',
     pageLabel: 'Admin Overview',
     summary:
@@ -414,6 +424,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
     chapter: '1. Command Center & Navigation',
     title: 'Practice Sidebar, Badges & Client Demo Sandbox',
     icon: 'compass',
+    essentials: true,
     getRoute: () => '/dashboard',
     pageLabel: 'Admin Navigation',
     target: 'sidebar-nav',
@@ -468,6 +479,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
     chapter: '2. People, Team & Access',
     title: 'People: Organizations, Clients & Secure Invites',
     icon: 'people',
+    essentials: true,
     getRoute: () => '/people',
     pageLabel: 'People',
     target: 'admin-people',
@@ -505,6 +517,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
     chapter: '3. Programs & Coaching Delivery',
     title: 'Programs Directory & Scaffolding New Programs',
     icon: 'briefcase',
+    essentials: true,
     getRoute: () => '/engagements',
     pageLabel: 'Programs',
     target: 'engagements-list',
@@ -567,6 +580,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
     chapter: '3. Programs & Coaching Delivery',
     title: 'Booking, Confirming & Logging Sessions (+ Private Notes)',
     icon: 'calendar',
+    essentials: true,
     getRoute: (state, viewerId) => {
       const id = pickSampleEngagementId(state, viewerId, 'admin');
       return id ? `/engagements/${id}/sessions` : '/engagements';
@@ -711,6 +725,7 @@ export const ADMIN_STEPS: TutorialStep[] = [
     chapter: '6. Billing, Emails, Resources & Settings',
     title: 'Practice Settings, Contract Terms & Full Backups',
     icon: 'settings',
+    essentials: true,
     getRoute: () => '/settings',
     pageLabel: 'Settings',
     target: 'admin-settings-rules',
@@ -781,14 +796,14 @@ export const ADMIN_FAQS: TutorialFaq[] = [
     category: 'Email & Reminders',
     question: 'How do Reminders and automatic email delivery work together?',
     answer:
-      'Reminders are generated live from current activity, so they clear themselves as soon as a task is done. Clicking "Scan reminders & queue emails" places due email notifications into the Outbox once each without duplicates. When automatic email is connected, you can click "Send" / "Send all" (or turn on "Send due reminders automatically" in Settings for hourly hands-off sending). Otherwise, use "Open in email app" and click "Mark sent".',
+      'Reminders are generated live from current activity, so they clear themselves as soon as a task is done. Clicking "Prepare reminder emails" places due notifications into Waiting to send once each without duplicates. When automatic email is connected, you can click "Send" / "Send waiting emails" (or turn on "Send due reminders automatically" in Settings for hourly hands-off sending). Otherwise, use "Open in email app" and click "Mark sent".',
   },
   {
     id: 'a-faq-timezone',
     category: 'Settings & Timezone',
     question: 'How are timezones handled when coaches or clients travel?',
     answer:
-      'Every session date and time in the portal uses the "Business timezone" configured in Settings (for example, Pacific Time). Whether a client or coach views the portal while traveling, times stay anchored consistently to that business timezone.',
+      'Every session date and time in the portal uses the Business timezone in Settings — L2L defaults to Pacific Time (Los Angeles). When someone’s device is in another zone, the portal also shows a “your local time” hint next to sessions so they aren’t surprised.',
   },
   {
     id: 'a-faq-backup',
@@ -808,6 +823,7 @@ export const COACH_STEPS: TutorialStep[] = [
     chapter: '1. Coach Portal Basics',
     title: 'Welcome to Your L2L Coach Workspace',
     icon: 'sparkles',
+    essentials: true,
     getRoute: () => '/dashboard',
     pageLabel: 'Coach Overview',
     summary:
@@ -824,6 +840,7 @@ export const COACH_STEPS: TutorialStep[] = [
     chapter: '1. Coach Portal Basics',
     title: 'Navigation, Unread Badges & Header Controls',
     icon: 'compass',
+    essentials: true,
     getRoute: () => '/dashboard',
     pageLabel: 'Navigation',
     target: 'sidebar-nav',
@@ -842,6 +859,7 @@ export const COACH_STEPS: TutorialStep[] = [
     chapter: '1. Coach Portal Basics',
     title: 'Your Daily Dashboard & Triage Feed',
     icon: 'dashboard',
+    essentials: true,
     getRoute: () => '/dashboard',
     pageLabel: 'Dashboard',
     target: 'staff-stats',
@@ -897,6 +915,7 @@ export const COACH_STEPS: TutorialStep[] = [
     chapter: '2. Managing Client Programs',
     title: 'Logging Sessions, Action Steps & Private Notes',
     icon: 'calendar',
+    essentials: true,
     getRoute: (state, viewerId) => {
       const id = pickSampleEngagementId(state, viewerId, 'coach');
       return id ? `/engagements/${id}/sessions` : '/engagements';
@@ -919,6 +938,7 @@ export const COACH_STEPS: TutorialStep[] = [
     chapter: '3. Schedule & Availability',
     title: 'Calendar & Setting Your Bookable Availability',
     icon: 'clock',
+    essentials: true,
     getRoute: () => '/schedule',
     pageLabel: 'Schedule',
     target: 'schedule-availability',
@@ -970,6 +990,7 @@ export const COACH_STEPS: TutorialStep[] = [
     chapter: '4. Hours, Reminders & Profile',
     title: 'Your Coach Profile, Bio & Help Anytime',
     icon: 'profile',
+    essentials: true,
     getRoute: () => '/profile',
     pageLabel: 'My Profile',
     target: 'profile-page',
@@ -1064,4 +1085,11 @@ export function groupStepsByChapter(steps: TutorialStep[]): Array<{ chapter: str
     else groups.push({ chapter: step.chapter, items: [{ step, index }] });
   });
   return groups;
+}
+
+/** Short first-login tour (~2 min). Falls back to full curriculum if nothing is flagged. */
+export function essentialsSteps(role: Role): TutorialStep[] {
+  const all = CURRICULA[role].steps;
+  const picked = all.filter((s) => s.essentials);
+  return picked.length ? picked : all.slice(0, Math.min(6, all.length));
 }

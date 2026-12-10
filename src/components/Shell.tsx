@@ -11,8 +11,9 @@ import { go, useStore } from '../store';
 import { useMyEngagements, useViewer } from '../hooks';
 
 export interface NavItem { id: string; label: string; icon: React.ReactNode; badge?: number }
+export interface NavGroup { label?: string; items: NavItem[] }
 
-export function useNav(): NavItem[] {
+export function useNav(): NavGroup[] {
   const { state, myReminders } = useStore();
   const v = useViewer();
   const engs = useMyEngagements();
@@ -22,38 +23,53 @@ export function useNav(): NavItem[] {
   if (v.role === 'client') {
     const pages = state.clients.find((c) => c.id === v.id)?.portal?.pages ?? [];
     const label = (id: string, fallback: string) => pages.find((p) => p.id === id)?.title ?? fallback;
-    return [
-      { id: 'home', label: label('home', 'Home'), icon: <Home className={i} /> },
-      { id: 'program', label: label('program', 'My Program'), icon: <Route className={i} /> },
-      { id: 'sessions', label: label('sessions', 'Sessions & Hours'), icon: <CalendarDays className={i} /> },
-      { id: 'contract', label: label('contract', 'Agreement'), icon: <FileSignature className={i} />, badge: myReminders.filter((r) => r.kind === 'contract-reminder').length },
-      { id: 'checkin', label: label('checkin', 'Weekly Check-in'), icon: <HeartPulse className={i} />, badge: myReminders.filter((r) => r.kind === 'checkin-reminder').length },
-      { id: 'actions', label: label('actions', 'Action Items'), icon: <CheckSquare className={i} /> },
-      { id: 'messages', label: label('messages', 'Messages'), icon: <MessageSquare className={i} />, badge: unreadMsgs },
-      { id: 'resources', label: label('resources', 'Resources'), icon: <BookOpen className={i} /> },
-      ...pages.filter((p) => p.id.startsWith('p_')).map((p) => ({ id: `page/${p.id}`, label: p.title, icon: <FileText className={i} /> })),
-    ];
+    return [{
+      items: [
+        { id: 'home', label: label('home', 'Home'), icon: <Home className={i} /> },
+        { id: 'program', label: label('program', 'My Program'), icon: <Route className={i} /> },
+        { id: 'sessions', label: label('sessions', 'Sessions & Hours'), icon: <CalendarDays className={i} /> },
+        { id: 'contract', label: label('contract', 'Agreement'), icon: <FileSignature className={i} />, badge: myReminders.filter((r) => r.kind === 'contract-reminder').length },
+        { id: 'checkin', label: label('checkin', 'Weekly Check-in'), icon: <HeartPulse className={i} />, badge: myReminders.filter((r) => r.kind === 'checkin-reminder').length },
+        { id: 'actions', label: label('actions', 'Action Items'), icon: <CheckSquare className={i} /> },
+        { id: 'messages', label: label('messages', 'Messages'), icon: <MessageSquare className={i} />, badge: unreadMsgs },
+        { id: 'resources', label: label('resources', 'Resources'), icon: <BookOpen className={i} /> },
+        ...pages.filter((p) => p.id.startsWith('p_')).map((p) => ({ id: `page/${p.id}`, label: p.title, icon: <FileText className={i} /> })),
+      ],
+    }];
   }
   const awaiting = state.checkIns.filter((c) => ids.has(c.engagementId) && !c.coachResponse).length;
   const requests = state.sessions.filter((s) => ids.has(s.engagementId) && s.status === 'requested' && s.coachId === v.id).length;
-  const common: NavItem[] = [
+  const delivery: NavItem[] = [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className={i} /> },
     { id: 'engagements', label: v.isAdmin ? 'Programs' : 'My Clients', icon: <Briefcase className={i} /> },
     { id: 'schedule', label: 'Schedule', icon: <CalendarDays className={i} />, badge: requests },
     { id: 'checkins', label: 'Check-ins', icon: <HeartPulse className={i} />, badge: awaiting },
     { id: 'messages', label: 'Messages', icon: <MessageSquare className={i} />, badge: unreadMsgs },
   ];
-  if (!v.isAdmin) return [...common, { id: 'hours', label: 'Hours', icon: <Clock className={i} /> }, { id: 'reminders', label: 'Reminders', icon: <Mail className={i} /> }, { id: 'resources', label: 'Resources', icon: <BookOpen className={i} /> }];
+  if (!v.isAdmin) {
+    return [
+      { label: 'Coaching', items: delivery },
+      { label: 'More', items: [
+        { id: 'hours', label: 'Hours', icon: <Clock className={i} /> },
+        { id: 'reminders', label: 'Reminders', icon: <Mail className={i} /> },
+        { id: 'resources', label: 'Resources', icon: <BookOpen className={i} /> },
+      ] },
+    ];
+  }
   return [
-    ...common,
-    { id: 'people', label: 'People', icon: <Building2 className={i} /> },
-    { id: 'client-pages', label: 'What clients see', icon: <FileText className={i} /> },
-    { id: 'team', label: 'L2L Team', icon: <Users className={i} /> },
-    { id: 'contracts', label: 'Contracts', icon: <FileSignature className={i} /> },
-    { id: 'hours', label: 'Hours & Billing', icon: <Clock className={i} /> },
-    { id: 'reminders', label: 'Reminders & Email', icon: <Mail className={i} /> },
-    { id: 'resources', label: 'Resources', icon: <BookOpen className={i} /> },
-    { id: 'settings', label: 'Settings', icon: <Settings className={i} /> },
+    { label: 'Delivery', items: delivery },
+    { label: 'People', items: [
+      { id: 'people', label: 'People', icon: <Building2 className={i} /> },
+      { id: 'client-pages', label: 'What clients see', icon: <FileText className={i} /> },
+      { id: 'team', label: 'L2L Team', icon: <Users className={i} /> },
+    ] },
+    { label: 'Operations', items: [
+      { id: 'contracts', label: 'Contracts', icon: <FileSignature className={i} /> },
+      { id: 'hours', label: 'Hours & Billing', icon: <Clock className={i} /> },
+      { id: 'reminders', label: 'Reminders & Email', icon: <Mail className={i} /> },
+      { id: 'resources', label: 'Resources', icon: <BookOpen className={i} /> },
+      { id: 'settings', label: 'Settings', icon: <Settings className={i} /> },
+    ] },
   ];
 }
 
@@ -83,18 +99,23 @@ function ShellInner({ active, children }: { active: string; children: React.Reac
         <div className="inline-block rounded-lg bg-white px-3 py-1.5"><Logo className="h-8" /></div>
         <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-crimson-300">{roleLabel} portal</p>
       </div>
-      <nav data-tour="sidebar-nav" className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4" aria-label="Main">
-        {nav.map((n) => (
-          <a
-            key={n.id}
-            href={`#/${n.id}`}
-            aria-current={active === n.id ? 'page' : undefined}
-            className={cx('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-bold transition', active === n.id ? 'bg-white text-brand-800 shadow-sm dark:bg-brand-800 dark:text-brand-50' : 'text-brand-100 hover:bg-white/10')}
-          >
-            <span className={active === n.id ? 'text-crimson-600 dark:text-crimson-400' : 'text-brand-300'}>{n.icon}</span>
-            <span className="flex-1">{n.label}</span>
-            {!!n.badge && <span className="min-w-5 rounded-full bg-crimson-600 px-1.5 text-center text-[11px] font-extrabold text-white">{n.badge}</span>}
-          </a>
+      <nav data-tour="sidebar-nav" className="flex-1 space-y-3 overflow-y-auto px-3 pb-4" aria-label="Main">
+        {nav.map((group, gi) => (
+          <div key={group.label ?? `g-${gi}`} className="space-y-0.5">
+            {group.label && <p className="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-400">{group.label}</p>}
+            {group.items.map((n) => (
+              <a
+                key={n.id}
+                href={`#/${n.id}`}
+                aria-current={active === n.id ? 'page' : undefined}
+                className={cx('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-bold transition', active === n.id ? 'bg-white text-brand-800 shadow-sm dark:bg-brand-800 dark:text-brand-50' : 'text-brand-100 hover:bg-white/10')}
+              >
+                <span className={active === n.id ? 'text-crimson-600 dark:text-crimson-400' : 'text-brand-300'}>{n.icon}</span>
+                <span className="flex-1">{n.label}</span>
+                {!!n.badge && <span className="min-w-5 rounded-full bg-crimson-600 px-1.5 text-center text-[11px] font-extrabold text-white">{n.badge}</span>}
+              </a>
+            ))}
+          </div>
         ))}
       </nav>
       <div className="border-t border-white/10 p-3">

@@ -95,6 +95,7 @@ export interface SavedTourSession {
   view: 'hub' | 'tour' | 'minimized';
   stepIndex: number;
   firstLogin?: boolean;
+  essentials?: boolean;
 }
 
 export function getSavedTourSession(userId: string): SavedTourSession | null {
@@ -110,7 +111,12 @@ export function getSavedTourSession(userId: string): SavedTourSession | null {
       Number.isInteger(parsed.stepIndex) &&
       parsed.stepIndex >= 0
     ) {
-      return { view: parsed.view, stepIndex: parsed.stepIndex, firstLogin: !!parsed.firstLogin };
+      return {
+        view: parsed.view,
+        stepIndex: parsed.stepIndex,
+        firstLogin: !!parsed.firstLogin,
+        essentials: !!parsed.essentials,
+      };
     }
     return null;
   } catch {

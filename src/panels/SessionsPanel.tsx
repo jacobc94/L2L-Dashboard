@@ -5,7 +5,7 @@ import { useStore } from '../store';
 import { useDirectory, useViewer } from '../hooks';
 import { Engagement, Session } from '../types';
 import { summarizeHours, sessionHours } from '../utils/hours';
-import { fmtDate, fmtDateTime, fmtHours, hoursUntil, nowIso, parseDateTime } from '../utils/dates';
+import { fmtDate, fmtDateTime, fmtHours, hoursUntil, localTimeHint, nowIso, parseDateTime, timezoneLabel } from '../utils/dates';
 import { buildIcs, downloadFile, googleCalendarUrl } from '../utils/ics';
 import { rateSession, setSessionStatus } from '../utils/actions';
 import { BookingModal } from './BookingModal';
@@ -33,6 +33,7 @@ export function HoursSummaryCard({ engagement }: { engagement: Engagement }) {
             <div><div className="font-display text-lg font-extrabold text-brand-500 dark:text-brand-300">{fmtHours(h.scheduled)}</div><div className="text-[11px] text-brand-400 dark:text-brand-300"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand-300 dark:bg-brand-500" />Scheduled</div></div>
             <div><div className="font-display text-lg font-extrabold text-brand-800 dark:text-brand-50">{fmtHours(h.unbooked)}</div><div className="text-[11px] text-brand-400 dark:text-brand-300"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand-100 ring-1 ring-brand-200 dark:bg-brand-800 dark:ring-brand-600" />Still available</div></div>
           </div>
+          <p className="mt-3 text-xs text-brand-500 dark:text-brand-300"><b>Used</b> counts after your coach logs a session. <b>Scheduled</b> is time already on the calendar. <b>Still available</b> is left to book.</p>
         </div>
       </div>
     </Card>
@@ -62,6 +63,8 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
   const past = all.filter((s) => s.status === 'completed' || s.status === 'no-show' || s.status === 'cancelled').sort((a, b) => b.start.localeCompare(a.start));
   const coach = dir.staff(engagement.coachId);
   const canBook = engagement.status !== 'Completed';
+  const bizTz = state.settings.timezone;
+  const tzLabel = timezoneLabel(bizTz);
   const titleFor = (s: Session) => `L2L ${s.type} with ${coach?.name.split(' ')[0] ?? 'coach'}`;
 
   const addToCal = (list: Session[]) => downloadFile('l2l-sessions.ics', buildIcs(list, titleFor), 'text/calendar');
@@ -79,11 +82,11 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
       <Card data-tour="sessions-upcoming">
         <CardHeader
           title="Upcoming"
-          subtitle={coach ? `With ${coach.name} · ${coach.timezone}` : undefined}
+          subtitle={coach ? `With ${coach.name} · All times in ${tzLabel}` : `All times in ${tzLabel}`}
           icon={<CalendarPlus className="h-5 w-5" />}
           action={
-            <div className="flex gap-2">
-              {upcoming.length > 0 && <Btn size="sm" variant="secondary" icon={<Download className="h-3.5 w-3.5" />} onClick={() => addToCal(upcoming)}>.ics</Btn>}
+            <div className="flex flex-wrap gap-2">
+              {upcoming.length > 0 && <Btn size="sm" variant="secondary" icon={<Download className="h-3.5 w-3.5" />} onClick={() => addToCal(upcoming)} title="Download a calendar file for Apple Calendar, Outlook, or other apps">Add all to calendar</Btn>}
               {v.isStaff && canBook && <Btn size="sm" variant="secondary" icon={<ClipboardEdit className="h-3.5 w-3.5" />} onClick={() => setLogging('new')}>Log past session</Btn>}
               {canBook && <Btn size="sm" variant="accent" icon={<CalendarPlus className="h-3.5 w-3.5" />} onClick={() => setBooking('new')}>Book</Btn>}
             </div>
@@ -96,6 +99,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
             {upcoming.map((s) => {
               const Icon = MODE_ICON[s.mode];
               const pastDue = s.start < now;
+              const localHint = localTimeHint(s.start, bizTz);
               return (
                 <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                   <div className="w-14 shrink-0 rounded-xl bg-brand-50 py-1.5 text-center dark:bg-brand-800/70">
@@ -108,7 +112,8 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
                       {pastDue && v.isStaff && <Badge tone="crimson">Needs log</Badge>}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-brand-500 dark:text-brand-300">
-                      <span>{fmtDateTime(s.start)} · {s.durationMin} min</span>
+                      <span>{fmtDateTime(s.start)} · {s.durationMin} min · {tzLabel}</span>
+                      {localHint && <span className="text-brand-400">({localHint})</span>}
                       <span className="inline-flex items-center gap-1"><Icon className="h-3.5 w-3.5" />{s.mode}</span>
                       {s.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{s.location}</span>}
                     </div>
@@ -121,9 +126,9 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
                     {s.status === 'scheduled' && !pastDue && (
                       <>
                         <a className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-brand-600 ring-1 ring-inset ring-brand-200 hover:bg-brand-50 dark:text-brand-200 dark:ring-brand-700 dark:hover:bg-brand-800" href={googleCalendarUrl(s, titleFor(s))} target="_blank" rel="noreferrer">
-                          <ExternalLink className="h-3.5 w-3.5" />Google Cal
+                          <ExternalLink className="h-3.5 w-3.5" />Add to Google Calendar
                         </a>
-                        <Btn size="sm" variant="secondary" onClick={() => addToCal([s])} icon={<Download className="h-3.5 w-3.5" />}>.ics</Btn>
+                        <Btn size="sm" variant="secondary" onClick={() => addToCal([s])} icon={<Download className="h-3.5 w-3.5" />} title="Works with Apple Calendar, Outlook, and most phone calendars">Apple / Outlook</Btn>
                       </>
                     )}
                     {!pastDue && <Btn size="sm" variant="secondary" onClick={() => setBooking(s)}>Reschedule</Btn>}

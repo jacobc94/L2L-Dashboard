@@ -12,7 +12,7 @@ import {
   setSavedTourSession,
   setTutorialSeenLocal,
 } from '../tutorial/storage';
-import { ADMIN_STEPS, CLIENT_STEPS, COACH_STEPS, CURRICULA, groupStepsByChapter } from '../tutorial/tutorialData';
+import { ADMIN_STEPS, CLIENT_STEPS, COACH_STEPS, CURRICULA, essentialsSteps, groupStepsByChapter } from '../tutorial/tutorialData';
 
 function createFakeStorage(): Storage {
   const map = new Map<string, string>();
@@ -50,6 +50,15 @@ describe('in-app interactive tutorial curricula', () => {
       const chapters = groupStepsByChapter(c.steps);
       expect(chapters.length).toBeGreaterThanOrEqual(4);
       expect(chapters.reduce((sum, g) => sum + g.items.length, 0)).toBe(c.steps.length);
+    }
+  });
+
+  it('offers a short essentials tour for each role', () => {
+    for (const role of ['client', 'admin', 'coach'] as const) {
+      const ess = essentialsSteps(role);
+      expect(ess.length).toBeGreaterThanOrEqual(5);
+      expect(ess.length).toBeLessThan(CURRICULA[role].steps.length);
+      expect(ess.every((s) => s.essentials)).toBe(true);
     }
   });
 
@@ -95,8 +104,8 @@ describe('tutorial storage & first-login state', () => {
     expect(getCompletedSteps('client', 'c_maria')).toEqual([]);
 
     // Active session across reloads
-    setSavedTourSession('c_maria', { view: 'tour', stepIndex: 4, firstLogin: true });
-    expect(getSavedTourSession('c_maria')).toEqual({ view: 'tour', stepIndex: 4, firstLogin: true });
+    setSavedTourSession('c_maria', { view: 'tour', stepIndex: 4, firstLogin: true, essentials: true });
+    expect(getSavedTourSession('c_maria')).toEqual({ view: 'tour', stepIndex: 4, firstLogin: true, essentials: true });
     setSavedTourSession('c_maria', null);
     expect(getSavedTourSession('c_maria')).toBeNull();
   });
@@ -133,7 +142,7 @@ describe('Shell help button & tutorial UI rendering', () => {
     );
     expect(clientHtml).toContain('Welcome aboard, Maria! First-time walkthrough');
     expect(clientHtml).toContain('Welcome to Your L2L Coaching Portal');
-    expect(clientHtml).toContain(`1 / ${CLIENT_STEPS.length}`);
+    expect(clientHtml).toContain(`1 / ${essentialsSteps('client').length}`);
     expect(clientHtml).toContain('Try page');
     expect(clientHtml).toContain('Skip tour');
 
@@ -146,7 +155,7 @@ describe('Shell help button & tutorial UI rendering', () => {
     );
     expect(adminHtml).toContain('Welcome aboard, Lynne! First-time walkthrough');
     expect(adminHtml).toContain('Welcome to the L2L Admin &amp; Practice Portal');
-    expect(adminHtml).toContain(`1 / ${ADMIN_STEPS.length}`);
+    expect(adminHtml).toContain(`1 / ${essentialsSteps('admin').length}`);
   });
 
   it('renders the Help Hub modal with chapters, FAQs, and Admin role switcher, plus minimized pill', () => {

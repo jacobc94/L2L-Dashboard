@@ -72,7 +72,10 @@ export function ContractPanel({ engagement }: { engagement: Engagement }) {
               <Badge tone={contract.status === 'signed' ? 'green' : contract.status === 'sent' ? 'amber' : 'neutral'}>
                 {contract.status === 'signed' ? 'Signed' : contract.status === 'sent' ? 'Awaiting signature' : 'Draft'}
               </Badge>
-              <Btn size="sm" variant="secondary" icon={<Printer className="h-3.5 w-3.5" />} onClick={() => window.print()}>Print / PDF</Btn>
+              <div className="flex flex-col items-end gap-0.5">
+                <Btn size="sm" variant="secondary" icon={<Printer className="h-3.5 w-3.5" />} onClick={() => window.print()}>Print / Save as PDF</Btn>
+                <span className="text-[10px] text-brand-400 dark:text-brand-300">In the print window, choose “Save as PDF”</span>
+              </div>
               {v.isStaff && contract.status !== 'signed' && <Btn size="sm" variant="secondary" icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setEditing(true)}>Edit terms</Btn>}
               {v.isStaff && contract.status === 'draft' && <Btn size="sm" variant="accent" icon={<Send className="h-3.5 w-3.5" />} onClick={() => mutate((d) => sendContract(d, contract.id, v.name))}>Send for signature</Btn>}
               {v.isStaff && contract.status === 'sent' && <Btn size="sm" variant="danger" onClick={() => mutate((d) => voidContract(d, contract))}>Void</Btn>}
