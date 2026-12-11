@@ -195,10 +195,10 @@ export function DeleteAccountCard() {
   return (
     <>
       <Card>
-        <CardHeader title="Delete account" subtitle="Permanently remove your account and sign-in" icon={<Trash2 className="h-5 w-5" />} />
+        <CardHeader title="Delete account" subtitle="Close your sign-in and remove personal reflections" icon={<Trash2 className="h-5 w-5" />} />
         <div className="space-y-3 p-5">
           <p className="text-sm text-brand-600 dark:text-brand-300">
-            Deleting your account signs you out on all devices and permanently removes your profile, personal check-ins, and any individual coaching programs. If you are part of a team program, you will be removed from it.
+            This closes your login on every device and removes your personal check-ins and action items. L2L keeps program, session, and hours records for coaching history and billing. Team programs stay open for everyone else — if you are the last person on a team program, ask an admin to close it first.
           </p>
           <div>
             <Btn variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={() => setOpen(true)}>
@@ -222,7 +222,7 @@ export function DeleteAccountCard() {
         >
           <form id="delete-account-form" className="space-y-4" onSubmit={onConfirm}>
             <p role="alert" className="rounded-lg bg-crimson-50 p-3 text-sm font-semibold text-crimson-700 dark:bg-crimson-900/30 dark:text-crimson-300">
-              This action cannot be undone. Your account, login access, personal check-ins, and any individual coaching programs will be permanently deleted.
+              This cannot be undone. Your login will be closed and personal check-ins removed. Coaching hours and program records stay with L2L.
             </p>
             {mode === 'cloud' ? (
               <Field label="Confirm your password">

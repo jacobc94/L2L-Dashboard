@@ -873,7 +873,7 @@ describe('storage layout', () => {
     expect((await priya.state()).sessions.find((s) => s.id === req.id)?.status).toBe('scheduled');
   });
 
-  it('lets a solo client delete their account with password confirmation and cleans up their data', async () => {
+  it('lets a solo client close their account without wiping coaching records', async () => {
     const admin = await as(ADMIN);
     const coach = await as(COACH);
     const maria = await as(MARIA);
@@ -898,7 +898,7 @@ describe('storage layout', () => {
     expect((await maria.call('auth/delete-account', { body: { passcode: 'wrong-password-123' } })).status).toBe(401);
     expect((await maria.call('state')).status).toBe(200);
 
-    // Correct password deletes the account
+    // Correct password closes the account
     const del = await maria.call('auth/delete-account', { body: { passcode: PASS } });
     expect(del.status).toBe(200);
     expect(del.headers.get('Set-Cookie')).toContain('Max-Age=0');
@@ -908,12 +908,17 @@ describe('storage layout', () => {
     expect((await mariaOtherDevice.call('state')).status).toBe(401);
     expect((await new Session().login(MARIA, PASS)).status).toBe(401);
 
-    // Directory, solo engagement, and queued mail are cleaned up
+    // Profile is anonymized; solo engagement/hours stay for staff; queued mail is cleared
     const full = await loadFullState(bucket, STATE_VERSION);
-    expect(full!.clients.some((c) => c.id === 'c_maria')).toBe(false);
-    expect(full!.engagements.some((e) => e.id === 'e_maria')).toBe(false);
+    const former = full!.clients.find((c) => c.id === 'c_maria')!;
+    expect(former.name).toBe('Former client');
+    expect(former.email).toContain('deleted+');
+    expect(full!.engagements.some((e) => e.id === 'e_maria')).toBe(true);
+    expect(full!.engagements.find((e) => e.id === 'e_maria')!.status).toBe('Completed');
+    expect(full!.sessions.some((s) => s.engagementId === 'e_maria')).toBe(true);
+    expect(full!.checkIns.some((ci) => ci.clientId === 'c_maria')).toBe(false);
     expect(full!.outbox.some((o) => o.id === 'em_maria_test')).toBe(false);
-    expect(bucket.files.has('engagements/e_maria.json')).toBe(false);
+    expect(bucket.files.has('engagements/e_maria.json')).toBe(true);
   });
 
   it('detaches a team client from shared engagements when they delete their account', async () => {
@@ -924,7 +929,7 @@ describe('storage layout', () => {
     expect(del.status).toBe(200);
 
     const full = await loadFullState(bucket, STATE_VERSION);
-    expect(full!.clients.some((c) => c.id === 'c_priya')).toBe(false);
+    expect(full!.clients.find((c) => c.id === 'c_priya')!.name).toBe('Former client');
     const team = full!.engagements.find((e) => e.id === 'e_team')!;
     expect(team).toBeDefined();
     expect(team.clientIds).toEqual(['c_tom', 'c_aisha', 'c_luis']);
@@ -935,5 +940,18 @@ describe('storage layout', () => {
     // Other team members continue working normally
     const tomState = await tom.state();
     expect(tomState.engagements.map((e) => e.id)).toEqual(['e_team']);
+  });
+
+  it('refuses account deletion when the client is the last person on a team program', async () => {
+    const priya = await as(PRIYA);
+    const admin = await as(ADMIN);
+    await admin.edit((d) => {
+      const team = d.engagements.find((e) => e.id === 'e_team')!;
+      team.clientIds = ['c_priya'];
+    });
+    const del = await priya.call('auth/delete-account', { body: { passcode: PASS } });
+    expect(del.status).toBe(409);
+    expect(String(del.json?.error ?? '')).toMatch(/last person on a team program/i);
+    expect((await priya.call('state')).status).toBe(200);
   });
 });

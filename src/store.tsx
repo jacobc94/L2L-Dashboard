@@ -333,7 +333,9 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
       detectBackend().then((c) => { if (c?.accounts) setCloudAccounts(c.accounts); }).catch(() => undefined);
       return null;
     }
-    mutate((d) => removeClientAccount(d, auth.id));
+    let err: string | null = null;
+    mutate((d) => { err = removeClientAccount(d, auth.id); });
+    if (err) return err;
     persistDemoAuth(null);
     return null;
   };

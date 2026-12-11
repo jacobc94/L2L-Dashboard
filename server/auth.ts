@@ -451,7 +451,12 @@ export async function markTutorialSeen(request: Request, env: Env, actor: Sessio
   return json({ ok: true, tutorialSeen: true });
 }
 
-/** Permanently deletes the signed-in client's account, credentials, and personal/solo program data. */
+/**
+ * Closes the signed-in client's login without wiping coaching/billing records.
+ * Anonymizes their directory profile, detaches them from team programs, completes
+ * open solo programs in place, and removes only personal check-ins/actions/tasks
+ * plus queued mail. Refuses if they are the last person on a team/cohort program.
+ */
 export async function deleteAccount(request: Request, env: Env, actor: SessionUser) {
   assertSameOriginWrite(request);
   if (actor.role !== 'client') throw new HttpError(403, 'Only client accounts can be deleted here.');
@@ -469,34 +474,51 @@ export async function deleteAccount(request: Request, env: Env, actor: SessionUs
   }
   await clearFailures(b, 'u', me.email);
 
+  // Preflight: never strand a team/cohort with zero participants.
+  const engIds = await listEngagementIds(b);
+  for (const id of engIds) {
+    const cur = (await readJson<EngagementFile | null>(b, db.engagementKey(id), null)).data;
+    if (!cur || !cur.engagement.clientIds.includes(actor.id)) continue;
+    const remaining = cur.engagement.clientIds.filter((cid) => cid !== actor.id);
+    // Team/cohort type is the source of truth — a one-person roster can still be a team program.
+    if (cur.engagement.type !== 'Executive Coaching' && remaining.length === 0) {
+      throw new HttpError(409, 'You are the last person on a team program. Ask an L2L admin to close that program before deleting your account.');
+    }
+  }
+
   const emails = new Set<string>([me.email.toLowerCase()]);
   await db.updateDirectory(b, (d) => {
     const c = d.clients.find((x) => x.id === actor.id);
-    if (c) emails.add(c.email.toLowerCase());
-    d.clients = d.clients.filter((x) => x.id !== actor.id);
+    if (!c) return;
+    emails.add(c.email.toLowerCase());
+    // Keep the row (anonymized) so solo engagements still resolve for coaches/billing.
+    c.name = 'Former client';
+    c.title = '';
+    c.email = `deleted+${actor.id}@invalid.local`;
+    c.phone = undefined;
+    c.portal = undefined;
+    c.joined = false;
   });
 
-  const engIds = await listEngagementIds(b);
   for (const id of engIds) {
     const key = db.engagementKey(id);
     const cur = (await readJson<EngagementFile | null>(b, key, null)).data;
     if (!cur || !cur.engagement.clientIds.includes(actor.id)) continue;
-    const remaining = cur.engagement.clientIds.filter((cid) => cid !== actor.id);
-    if (remaining.length === 0) {
-      await b.delete(key);
-    } else {
-      let empty = false;
-      await update<EngagementFile | null, void>(b, key, () => null, (f) => {
-        if (!f) return;
+    const isSolo = cur.engagement.type === 'Executive Coaching';
+    await update<EngagementFile | null, void>(b, key, () => null, (f) => {
+      if (!f) return;
+      if (isSolo) {
+        if (f.engagement.status === 'Active' || f.engagement.status === 'Pre-program' || f.engagement.status === 'Paused') {
+          f.engagement.status = 'Completed';
+        }
+      } else {
         f.engagement.clientIds = f.engagement.clientIds.filter((cid) => cid !== actor.id);
-        empty = f.engagement.clientIds.length === 0;
-        f.preTasks = f.preTasks.filter((t) => t.clientId !== actor.id);
-        f.checkIns = f.checkIns.filter((ci) => ci.clientId !== actor.id);
-        f.actions = f.actions.filter((a) => a.clientId !== actor.id);
-        for (const m of f.messages) m.readBy = m.readBy.filter((rid) => rid !== actor.id);
-      });
-      if (empty) await b.delete(key);
-    }
+      }
+      f.preTasks = f.preTasks.filter((t) => t.clientId !== actor.id);
+      f.checkIns = f.checkIns.filter((ci) => ci.clientId !== actor.id);
+      f.actions = f.actions.filter((a) => a.clientId !== actor.id);
+      for (const m of f.messages) m.readBy = m.readBy.filter((rid) => rid !== actor.id);
+    });
   }
 
   await db.updateOutbox(b, (ob) => {
@@ -504,6 +526,7 @@ export async function deleteAccount(request: Request, env: Env, actor: SessionUs
     if (kept.length !== ob.length) ob.splice(0, ob.length, ...kept);
   });
 
+  // Drop login credentials last so a mid-flight failure can still be retried after password check.
   await removeUser(b, actor.id);
 
   const headers = new Headers();
