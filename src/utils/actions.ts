@@ -213,3 +213,56 @@ export function removeStaff(d: AppState, staffId: string, replacementId?: string
   d.staff = d.staff.filter((x) => x.id !== staffId);
   return null;
 }
+
+/**
+ * Closes a client account without wiping coaching/billing records.
+ * - Blocks if they are the last participant on a team/cohort program (would strand it).
+ * - Anonymizes their directory profile and keeps the id so solo programs stay intact for staff.
+ * - Detaches them from multi-person programs; completes open solo programs.
+ * - Removes personal check-ins/actions/tasks and queued outbound mail only.
+ * Returns an error string if the account cannot be closed yet.
+ */
+export function removeClientAccount(d: AppState, clientId: string): string | null {
+  const client = d.clients.find((c) => c.id === clientId);
+  if (!client) return 'Account not found.';
+
+  for (const e of d.engagements) {
+    if (!e.clientIds.includes(clientId)) continue;
+    const remaining = e.clientIds.filter((id) => id !== clientId);
+    // Team/cohort type is the source of truth — a one-person roster can still be a team program.
+    if (e.type !== 'Executive Coaching' && remaining.length === 0) {
+      return 'You are the last person on a team program. Ask an L2L admin to close that program before deleting your account.';
+    }
+  }
+
+  const email = client.email.toLowerCase();
+  // Keep the client row (anonymized) so solo engagements still resolve for coaches/billing.
+  Object.assign(client, {
+    name: 'Former client',
+    title: '',
+    email: `deleted+${clientId}@invalid.local`,
+    phone: undefined,
+    portal: undefined,
+    joined: false,
+    accessCode: undefined,
+  });
+
+  for (const e of d.engagements) {
+    if (!e.clientIds.includes(clientId)) continue;
+    if (e.type === 'Executive Coaching') {
+      if (e.status === 'Active' || e.status === 'Pre-program' || e.status === 'Paused') e.status = 'Completed';
+    } else {
+      e.clientIds = e.clientIds.filter((id) => id !== clientId);
+    }
+  }
+
+  d.preTasks = d.preTasks.filter((t) => t.clientId !== clientId);
+  d.checkIns = d.checkIns.filter((ci) => ci.clientId !== clientId);
+  d.actions = d.actions.filter((a) => a.clientId !== clientId);
+  for (const m of d.messages) m.readBy = m.readBy.filter((rid) => rid !== clientId);
+
+  if (email) {
+    d.outbox = d.outbox.filter((o) => !(o.status === 'queued' && o.toEmail.toLowerCase() === email));
+  }
+  return null;
+}

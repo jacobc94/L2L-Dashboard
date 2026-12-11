@@ -1,10 +1,10 @@
 import type { Role } from '../src/types';
 import { DEFAULT_RESOURCES, DEFAULT_SETTINGS } from '../src/data/defaults';
-import { db, bucketOf, update } from './db';
+import { db, bucketOf, listEngagementIds, readJson, update } from './db';
 import { b64url, hashSecret, inviteCode, normalizeCode, randomBytes, sha256, signToken, timingSafeEqual, verifySecret, verifyToken } from './crypto';
 import { assertSameOriginWrite, clientIp, json, readBody } from './http';
 import { mailConfigured, sendMail } from './mail';
-import { Env, HttpError, R2Bucket, SessionUser, UserCred } from './types';
+import { EngagementFile, Env, HttpError, R2Bucket, SessionUser, UserCred } from './types';
 
 export const COOKIE = 'l2l_session';
 export const USER_HEADER = 'X-L2L-User';
@@ -449,6 +449,105 @@ export async function markTutorialSeen(request: Request, env: Env, actor: Sessio
     if (u && !u.tutorialSeenAt) u.tutorialSeenAt = at;
   });
   return json({ ok: true, tutorialSeen: true });
+}
+
+/**
+ * Closes the signed-in client's login without wiping coaching/billing records.
+ * Anonymizes their directory profile, detaches them from team programs, completes
+ * open solo programs in place, and removes only personal check-ins/actions/tasks
+ * plus queued mail. Refuses if they are the last person on a team/cohort program.
+ */
+export async function deleteAccount(request: Request, env: Env, actor: SessionUser) {
+  assertSameOriginWrite(request);
+  if (actor.role !== 'client') throw new HttpError(403, 'Only client accounts can be deleted here.');
+  const b = bucketOf(env);
+  const body = await readBody<{ passcode?: unknown }>(request, 10_000);
+  const passcode = typeof body.passcode === 'string' ? body.passcode : '';
+  const users = (await db.users(b)).data;
+  const me = users[actor.id];
+  if (!me?.hash || !me.salt || !me.iters) throw new HttpError(400, 'No password set.');
+  await assertNotLocked(b, request, me.email);
+  if (!passcode || passcode.length > 200 || !(await verifySecret(passcode, { hash: me.hash, salt: me.salt, iters: me.iters }))) {
+    await recordFailure(b, 'u', me.email);
+    await recordFailure(b, 'ip', clientIp(request));
+    throw new HttpError(401, 'Your current password is not correct.');
+  }
+  await clearFailures(b, 'u', me.email);
+
+  // Fail fast before any writes when the current roster already blocks deletion.
+  const engIds = await listEngagementIds(b);
+  for (const id of engIds) {
+    const cur = (await readJson<EngagementFile | null>(b, db.engagementKey(id), null)).data;
+    if (!cur || !cur.engagement.clientIds.includes(actor.id)) continue;
+    const remaining = cur.engagement.clientIds.filter((cid) => cid !== actor.id);
+    // Team/cohort type is the source of truth — a one-person roster can still be a team program.
+    if (cur.engagement.type !== 'Executive Coaching' && remaining.length === 0) {
+      throw new HttpError(409, 'You are the last person on a team program. Ask an L2L admin to close that program before deleting your account.');
+    }
+  }
+
+  // Engagements first (CAS rechecks type + roster). Profile wipe / credential drop come after so a
+  // failed engagement write cannot leave the person signed in with PII already scrubbed.
+  for (const id of engIds) {
+    const key = db.engagementKey(id);
+    const cur = (await readJson<EngagementFile | null>(b, key, null)).data;
+    if (!cur || !cur.engagement.clientIds.includes(actor.id)) continue;
+    await update<EngagementFile | null, void>(b, key, () => null, (f) => {
+      if (!f || !f.engagement.clientIds.includes(actor.id)) return;
+      const remaining = f.engagement.clientIds.filter((cid) => cid !== actor.id);
+      // Authoritative check under compare-and-swap: refuse empty team/cohort rosters.
+      if (f.engagement.type !== 'Executive Coaching' && remaining.length === 0) {
+        throw new HttpError(409, 'You are the last person on a team program. Ask an L2L admin to close that program before deleting your account.');
+      }
+      if (f.engagement.type === 'Executive Coaching') {
+        if (f.engagement.status === 'Active' || f.engagement.status === 'Pre-program' || f.engagement.status === 'Paused') {
+          f.engagement.status = 'Completed';
+        }
+      } else {
+        f.engagement.clientIds = remaining;
+      }
+      f.preTasks = f.preTasks.filter((t) => t.clientId !== actor.id);
+      f.checkIns = f.checkIns.filter((ci) => ci.clientId !== actor.id);
+      f.actions = f.actions.filter((a) => a.clientId !== actor.id);
+      for (const m of f.messages) m.readBy = m.readBy.filter((rid) => rid !== actor.id);
+    });
+  }
+
+  const emails = new Set<string>([me.email.toLowerCase()]);
+  const dir = (await db.directory(b)).data;
+  const directoryEmail = dir?.clients.find((c) => c.id === actor.id)?.email;
+  if (directoryEmail) emails.add(directoryEmail.toLowerCase());
+
+  await db.updateOutbox(b, (ob) => {
+    const kept = ob.filter((o) => !(o.status === 'queued' && emails.has(o.toEmail.toLowerCase())));
+    if (kept.length !== ob.length) ob.splice(0, ob.length, ...kept);
+  });
+
+  // Kill login before wiping the directory row. If anonymize fails after this, the account is
+  // unusable but PII is still intact for an admin to finish cleanup — never the reverse.
+  await removeUser(b, actor.id);
+
+  await db.updateDirectory(b, (d) => {
+    const c = d.clients.find((x) => x.id === actor.id);
+    if (!c) return;
+    // Keep the row (anonymized) so solo engagements still resolve for coaches/billing.
+    c.name = 'Former client';
+    c.title = '';
+    c.email = `deleted+${actor.id}@invalid.local`;
+    c.phone = undefined;
+    c.portal = undefined;
+    c.joined = false;
+  });
+
+  const headers = new Headers();
+  headers.append('Set-Cookie', clearCookie(request, cookieNameFor(actor.id)));
+  const cookies = parseCookies(request);
+  const legacy = cookies.find(([k]) => k === COOKIE)?.[1];
+  if (legacy && env.SESSION_SECRET) {
+    const p = await verifyToken<{ u: string }>(legacy, env.SESSION_SECRET);
+    if (p?.u === actor.id) headers.append('Set-Cookie', clearCookie(request, COOKIE));
+  }
+  return json({ ok: true }, 200, headers);
 }
 
 /** Keeps the credential file in step with staff/client records (never touches passcodes). */

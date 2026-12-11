@@ -115,7 +115,8 @@ export function getSavedTourSession(userId: string): SavedTourSession | null {
         view: parsed.view,
         stepIndex: parsed.stepIndex,
         firstLogin: !!parsed.firstLogin,
-        essentials: !!parsed.essentials,
+        // Preserve explicit false so firstLogin alone cannot force essentials on restore
+        ...(typeof parsed.essentials === 'boolean' ? { essentials: parsed.essentials } : {}),
       };
     }
     return null;

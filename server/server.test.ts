@@ -872,4 +872,111 @@ describe('storage layout', () => {
     expect(jenConfirm.status).toBe(200);
     expect((await priya.state()).sessions.find((s) => s.id === req.id)?.status).toBe('scheduled');
   });
+
+  it('lets a solo client close their account without wiping coaching records', async () => {
+    const admin = await as(ADMIN);
+    const coach = await as(COACH);
+    const maria = await as(MARIA);
+    const mariaOtherDevice = await as(MARIA);
+
+    // Queue an email to Maria so we can verify queued mail is purged
+    await admin.edit((d) => {
+      d.outbox.unshift({
+        id: 'em_maria_test', kind: 'custom', toName: 'Maria Alvarez', toEmail: MARIA,
+        subject: 'Hello', body: 'Test', createdAt: '2026-11-04T10:00:00Z', status: 'queued',
+      });
+    });
+
+    // Staff/admin cannot use client account deletion
+    expect((await admin.call('auth/delete-account', { body: { passcode: PASS } })).status).toBe(403);
+    expect((await coach.call('auth/delete-account', { body: { passcode: PASS } })).status).toBe(403);
+
+    // Missing CSRF header is rejected
+    expect((await maria.call('auth/delete-account', { body: { passcode: PASS }, csrf: false })).status).toBe(403);
+
+    // Wrong password is rejected and keeps the account intact
+    expect((await maria.call('auth/delete-account', { body: { passcode: 'wrong-password-123' } })).status).toBe(401);
+    expect((await maria.call('state')).status).toBe(200);
+
+    // Correct password closes the account
+    const del = await maria.call('auth/delete-account', { body: { passcode: PASS } });
+    expect(del.status).toBe(200);
+    expect(del.headers.get('Set-Cookie')).toContain('Max-Age=0');
+
+    // Both devices are immediately signed out and cannot log back in
+    expect((await maria.call('state')).status).toBe(401);
+    expect((await mariaOtherDevice.call('state')).status).toBe(401);
+    expect((await new Session().login(MARIA, PASS)).status).toBe(401);
+
+    // Profile is anonymized; solo engagement/hours stay for staff; queued mail is cleared
+    const full = await loadFullState(bucket, STATE_VERSION);
+    const former = full!.clients.find((c) => c.id === 'c_maria')!;
+    expect(former.name).toBe('Former client');
+    expect(former.email).toContain('deleted+');
+    expect(full!.engagements.some((e) => e.id === 'e_maria')).toBe(true);
+    expect(full!.engagements.find((e) => e.id === 'e_maria')!.status).toBe('Completed');
+    expect(full!.sessions.some((s) => s.engagementId === 'e_maria')).toBe(true);
+    expect(full!.checkIns.some((ci) => ci.clientId === 'c_maria')).toBe(false);
+    expect(full!.outbox.some((o) => o.id === 'em_maria_test')).toBe(false);
+    expect(bucket.files.has('engagements/e_maria.json')).toBe(true);
+  });
+
+  it('detaches a team client from shared engagements when they delete their account', async () => {
+    const priya = await as(PRIYA);
+    const tom = await as(TOM);
+
+    const del = await priya.call('auth/delete-account', { body: { passcode: PASS } });
+    expect(del.status).toBe(200);
+
+    const full = await loadFullState(bucket, STATE_VERSION);
+    expect(full!.clients.find((c) => c.id === 'c_priya')!.name).toBe('Former client');
+    const team = full!.engagements.find((e) => e.id === 'e_team')!;
+    expect(team).toBeDefined();
+    expect(team.clientIds).toEqual(['c_tom', 'c_aisha', 'c_luis']);
+    expect(full!.checkIns.some((ci) => ci.clientId === 'c_priya')).toBe(false);
+    expect(full!.actions.some((a) => a.clientId === 'c_priya')).toBe(false);
+    expect(full!.preTasks.some((t) => t.clientId === 'c_priya')).toBe(false);
+
+    // Other team members continue working normally
+    const tomState = await tom.state();
+    expect(tomState.engagements.map((e) => e.id)).toEqual(['e_team']);
+  });
+
+  it('refuses account deletion when the client is the last person on a team program', async () => {
+    const priya = await as(PRIYA);
+    const admin = await as(ADMIN);
+    await admin.edit((d) => {
+      const team = d.engagements.find((e) => e.id === 'e_team')!;
+      team.clientIds = ['c_priya'];
+    });
+    const del = await priya.call('auth/delete-account', { body: { passcode: PASS } });
+    expect(del.status).toBe(409);
+    expect(String(del.json?.error ?? '')).toMatch(/last person on a team program/i);
+    expect((await priya.call('state')).status).toBe(200);
+  });
+
+  it('refuses deletion when a concurrent roster edit leaves them last on a team program', async () => {
+    const priya = await as(PRIYA);
+    const admin = await as(ADMIN);
+    await admin.edit((d) => {
+      const team = d.engagements.find((e) => e.id === 'e_team')!;
+      team.clientIds = ['c_priya', 'c_tom'];
+    });
+    // Between Priya's engagement read and write, the peer is removed — CAS must recheck and refuse.
+    bucket.beforePut = (key) => {
+      if (key !== 'engagements/e_team.json') return;
+      const f = JSON.parse(bucket.files.get(key)!.text);
+      f.engagement.clientIds = ['c_priya'];
+      bucket.files.set(key, { text: JSON.stringify(f), etag: 'raced' });
+    };
+    const del = await priya.call('auth/delete-account', { body: { passcode: PASS } });
+    expect(del.status).toBe(409);
+    expect(String(del.json?.error ?? '')).toMatch(/last person on a team program/i);
+
+    const full = await loadFullState(bucket, STATE_VERSION);
+    expect(full!.engagements.find((e) => e.id === 'e_team')!.clientIds).toEqual(['c_priya']);
+    expect(full!.clients.find((c) => c.id === 'c_priya')!.name).toBe('Priya Nair');
+    expect(JSON.parse(bucket.files.get('users.json')!.text).c_priya).toBeDefined();
+    expect((await priya.call('state')).status).toBe(200);
+  });
 });

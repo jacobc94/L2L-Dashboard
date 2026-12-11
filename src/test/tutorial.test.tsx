@@ -106,6 +106,9 @@ describe('tutorial storage & first-login state', () => {
     // Active session across reloads
     setSavedTourSession('c_maria', { view: 'tour', stepIndex: 4, firstLogin: true, essentials: true });
     expect(getSavedTourSession('c_maria')).toEqual({ view: 'tour', stepIndex: 4, firstLogin: true, essentials: true });
+    // Explicit essentials:false must survive even when firstLogin is true
+    setSavedTourSession('c_maria', { view: 'tour', stepIndex: 8, firstLogin: true, essentials: false });
+    expect(getSavedTourSession('c_maria')).toEqual({ view: 'tour', stepIndex: 8, firstLogin: true, essentials: false });
     setSavedTourSession('c_maria', null);
     expect(getSavedTourSession('c_maria')).toBeNull();
   });

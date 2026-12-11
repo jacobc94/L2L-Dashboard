@@ -36,17 +36,24 @@ export function OnboardClientWizard({ onClose }: { onClose: () => void }) {
   const emailTaken = [...state.clients, ...state.staff].some((p) => p.email.toLowerCase() === client.email.trim().toLowerCase());
   const orgOk = orgMode === 'existing' ? !!orgId : orgName.trim().length > 1;
   const clientOk = client.name.trim() && /.+@.+\..+/.test(client.email) && !emailTaken;
-  const programOk = !!coachId && Number(hours) > 0 && !!start;
+  const monthsN = Number(months);
+  const hoursN = Number(hours);
+  const programOk = !!coachId && hoursN > 0 && Number.isFinite(hoursN) && !!start && monthsN >= 1 && Number.isFinite(monthsN);
 
   React.useEffect(() => {
     setHours(type === 'Executive Coaching' ? 16 : 24);
   }, [type]);
 
   const createAll = () => {
+    if (!programOk) return;
     const clientId = uid('c');
     const engagementId = uid('e');
     let resolvedOrg = orgId;
-    const end = (() => { const d = parseDate(start); d.setMonth(d.getMonth() + months); return toIsoDate(d); })();
+    const end = (() => {
+      const d = parseDate(start);
+      d.setMonth(d.getMonth() + monthsN);
+      return toIsoDate(d);
+    })();
     mutate((d) => {
       if (orgMode === 'new') {
         resolvedOrg = uid('o');
@@ -71,7 +78,7 @@ export function OnboardClientWizard({ onClose }: { onClose: () => void }) {
         phase: 'Identify',
         startDate: start,
         endDate: end,
-        contractedHours: Number(hours),
+        contractedHours: hoursN,
         goals: [],
         checkInDay: 1,
         title: type === 'Executive Coaching' ? `Executive Coaching — ${client.name.trim()}` : `${d.orgs.find((o) => o.id === resolvedOrg)?.name} — ${type}`,
@@ -171,8 +178,12 @@ export function OnboardClientWizard({ onClose }: { onClose: () => void }) {
             <Field label="Program type"><Select value={type} onChange={(e) => setType(e.target.value as EngagementType)}><option>Executive Coaching</option><option>Team Coaching</option><option>Leadership Cohort</option></Select></Field>
             <Field label="Coach"><Select value={coachId} onChange={(e) => setCoachId(e.target.value)}>{selectableCoaches.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
             <Field label="Start date"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-            <Field label="Length (months)"><Input type="number" min={1} value={months} onChange={(e) => setMonths(Number(e.target.value))} /></Field>
-            <Field label="Contracted hours" className="sm:col-span-2"><Input type="number" min={1} value={hours} onChange={(e) => setHours(Number(e.target.value))} /></Field>
+            <Field label="Length (months)" hint={!Number.isFinite(monthsN) || monthsN < 1 ? 'Enter at least 1 month.' : undefined}>
+              <Input type="number" min={1} step={1} value={Number.isFinite(months) ? months : ''} onChange={(e) => setMonths(e.target.value === '' ? Number.NaN : Number(e.target.value))} />
+            </Field>
+            <Field label="Contracted hours" className="sm:col-span-2" hint={!Number.isFinite(hoursN) || hoursN <= 0 ? 'Enter hours greater than 0.' : undefined}>
+              <Input type="number" min={1} value={Number.isFinite(hours) ? hours : ''} onChange={(e) => setHours(e.target.value === '' ? Number.NaN : Number(e.target.value))} />
+            </Field>
           </div>
         )}
 

@@ -4,7 +4,7 @@ import { setNow, timezoneLabel, TIMEZONE_OPTIONS, wallClockToInstant } from '../
 import { summarizeHours, unloggedSessions } from '../utils/hours';
 import { openSlots } from '../utils/slots';
 import { buildDigest, deriveReminders, queueDueEmails, queueWeeklyDigests, remindersFor, staffHref } from '../utils/reminders';
-import { bookSession, removeStaff, logSession, maybeActivate, setTaskDone, signContract, submitCheckIn, createEngagementScaffold } from '../utils/actions';
+import { bookSession, removeClientAccount, removeStaff, logSession, maybeActivate, setTaskDone, signContract, submitCheckIn, createEngagementScaffold } from '../utils/actions';
 import { renderContract } from '../utils/contractText';
 import { quickbooksInvoiceRows } from '../utils/quickbooks';
 import { buildIcs } from '../utils/ics';
@@ -190,6 +190,41 @@ describe('removing a coach', () => {
     expect(removeStaff(s, 'st_jennifer')).toBeNull();
     expect(removeStaff(s, 'st_lynne', 'st_jacob')).toBeNull();
     expect(removeStaff(s, 'st_jacob')).toMatch(/last admin/i);
+  });
+});
+
+describe('removeClientAccount', () => {
+  it('anonymizes a solo client, keeps coaching records, and clears queued mail', () => {
+    s.outbox.push({
+      id: 'em_q', kind: 'custom', toName: 'Maria', toEmail: 'maria@harborview.example',
+      subject: 'Hi', body: 'Test', createdAt: '2026-11-04T10:00:00Z', status: 'queued',
+    });
+    expect(removeClientAccount(s, 'c_maria')).toBeNull();
+    const former = s.clients.find((c) => c.id === 'c_maria')!;
+    expect(former.name).toBe('Former client');
+    expect(former.email).toContain('deleted+');
+    expect(s.engagements.some((e) => e.id === 'e_maria')).toBe(true);
+    expect(s.engagements.find((e) => e.id === 'e_maria')!.status).toBe('Completed');
+    expect(s.sessions.some((x) => x.engagementId === 'e_maria')).toBe(true);
+    expect(s.checkIns.some((x) => x.clientId === 'c_maria')).toBe(false);
+    expect(s.outbox.some((o) => o.id === 'em_q')).toBe(false);
+  });
+
+  it('detaches a client from a team engagement without deleting the engagement', () => {
+    expect(removeClientAccount(s, 'c_priya')).toBeNull();
+    expect(s.clients.find((c) => c.id === 'c_priya')!.name).toBe('Former client');
+    const team = s.engagements.find((e) => e.id === 'e_team')!;
+    expect(team.clientIds).toEqual(['c_tom', 'c_aisha', 'c_luis']);
+    expect(s.checkIns.some((ci) => ci.clientId === 'c_priya')).toBe(false);
+    expect(s.actions.some((a) => a.clientId === 'c_priya')).toBe(false);
+  });
+
+  it('refuses to leave a team program with zero participants', () => {
+    const team = s.engagements.find((e) => e.id === 'e_team')!;
+    team.clientIds = ['c_priya'];
+    expect(removeClientAccount(s, 'c_priya')).toMatch(/last person on a team program/i);
+    expect(s.clients.find((c) => c.id === 'c_priya')!.name).toBe('Priya Nair');
+    expect(team.clientIds).toEqual(['c_priya']);
   });
 });
 

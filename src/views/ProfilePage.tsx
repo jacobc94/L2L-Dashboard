@@ -1,6 +1,6 @@
 import React from 'react';
-import { Check, KeyRound, Palette, UserRound } from 'lucide-react';
-import { Avatar, Badge, Btn, Card, CardHeader, Field, Input, PageHeader, Textarea } from '../components/ui';
+import { Check, KeyRound, Palette, Trash2, UserRound } from 'lucide-react';
+import { Avatar, Badge, Btn, Card, CardHeader, Field, Input, Modal, PageHeader, PasswordInput, Textarea } from '../components/ui';
 import { ThemeToggle, useTheme } from '../theme';
 import { ApiError, api } from '../api';
 import { useStore } from '../store';
@@ -19,7 +19,12 @@ export function ProfilePage() {
       <PageHeader title="My profile" subtitle="Keep your details current — your coach and the L2L team see these." />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_360px]">
         <div className="space-y-5">
-          {isStaffRecord(me) ? <StaffProfileCard staff={me} canEditEmail={isAdmin} /> : <ClientProfileCard client={me} orgName={org?.name} />}
+          {isStaffRecord(me) ? <StaffProfileCard staff={me} canEditEmail={isAdmin} /> : (
+            <>
+              <ClientProfileCard client={me} orgName={org?.name} />
+              <DeleteAccountCard />
+            </>
+          )}
         </div>
         <div className="space-y-5">
           <Card className="p-5">
@@ -148,10 +153,103 @@ export function PasscodeCard() {
         catch (err) { setMsg({ ok: false, text: err instanceof ApiError ? err.message : 'Could not reach the server.' }); }
         setBusy(false);
       }}>
-        <Field label="Current password"><Input type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} required /></Field>
-        <Field label="New password" hint="At least 10 characters."><Input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required /></Field>
+        <Field label="Current password"><PasswordInput autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} required /></Field>
+        <Field label="New password" hint="At least 10 characters."><PasswordInput autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required /></Field>
         <div className="flex flex-wrap items-center gap-3"><Btn type="submit" variant="accent" disabled={busy || next.length < 10}>Change password</Btn>{msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? 'text-emerald-700' : 'text-crimson-700'}`}>{msg.text}</span>}</div>
       </form>
     </Card>
+  );
+}
+
+/** Clients only: permanently delete their own account. */
+export function DeleteAccountCard() {
+  const { mode, deleteAccount } = useStore();
+  const [open, setOpen] = React.useState(false);
+  const [passcode, setPasscode] = React.useState('');
+  const [confirmText, setConfirmText] = React.useState('');
+  const [error, setError] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+
+  const close = () => {
+    if (busy) return;
+    setOpen(false);
+    setPasscode('');
+    setConfirmText('');
+    setError(null);
+  };
+
+  const canSubmit = mode === 'cloud' ? passcode.length > 0 : confirmText.trim().toUpperCase() === 'DELETE';
+
+  const onConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canSubmit || busy) return;
+    setBusy(true);
+    setError(null);
+    const err = await deleteAccount(mode === 'cloud' ? passcode : undefined);
+    if (err) {
+      setError(err);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Card>
+        <CardHeader title="Delete account" subtitle="Close your sign-in and remove personal reflections" icon={<Trash2 className="h-5 w-5" />} />
+        <div className="space-y-3 p-5">
+          <p className="text-sm text-brand-600 dark:text-brand-300">
+            This closes your login on every device and removes your personal check-ins and action items. L2L keeps program, session, and hours records for coaching history and billing. Team programs stay open for everyone else — if you are the last person on a team program, ask an admin to close it first.
+          </p>
+          <div>
+            <Btn variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={() => setOpen(true)}>
+              Delete my account…
+            </Btn>
+          </div>
+        </div>
+      </Card>
+      {open && (
+        <Modal
+          title="Delete your account?"
+          onClose={close}
+          footer={
+            <>
+              <Btn variant="ghost" onClick={close} disabled={busy}>Cancel</Btn>
+              <Btn type="submit" form="delete-account-form" variant="danger" icon={<Trash2 className="h-4 w-4" />} disabled={busy || !canSubmit}>
+                {busy ? 'Deleting…' : 'Yes, delete my account'}
+              </Btn>
+            </>
+          }
+        >
+          <form id="delete-account-form" className="space-y-4" onSubmit={onConfirm}>
+            <p role="alert" className="rounded-lg bg-crimson-50 p-3 text-sm font-semibold text-crimson-700 dark:bg-crimson-900/30 dark:text-crimson-300">
+              This cannot be undone. Your login will be closed and personal check-ins removed. Coaching hours and program records stay with L2L.
+            </p>
+            {mode === 'cloud' ? (
+              <Field label="Confirm your password">
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  value={passcode}
+                  onChange={(e) => setPasscode(e.target.value)}
+                  autoFocus
+                  required
+                />
+              </Field>
+            ) : (
+              <Field label='Type "DELETE" to confirm'>
+                <Input
+                  value={confirmText}
+                  onChange={(e) => setConfirmText(e.target.value)}
+                  placeholder="DELETE"
+                  autoFocus
+                  required
+                />
+              </Field>
+            )}
+            {error && <p role="alert" className="text-sm font-semibold text-crimson-700 dark:text-crimson-300">{error}</p>}
+          </form>
+        </Modal>
+      )}
+    </>
   );
 }
