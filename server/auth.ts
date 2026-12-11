@@ -411,13 +411,16 @@ export async function requestMagicLink(request: Request, env: Env) {
   const users = (await db.users(b)).data;
   const user = Object.values(users).find((u) => u.email.toLowerCase() === email && u.hash);
   if (user) {
-    const target = await db.updateUsers(b, (all) => {
+    // Remember any still-valid prior link so a delivery failure can restore it instead of
+    // leaving the account with a replaced token nobody received.
+    const saved = await db.updateUsers(b, (all) => {
       const current = all[user.id];
-      if (!current?.hash || current.email.toLowerCase() !== email) return false;
+      if (!current?.hash || current.email.toLowerCase() !== email) return null;
+      const previous = current.magic ? { hash: current.magic.hash, expires: current.magic.expires } : null;
       current.magic = { hash, expires };
-      return true;
+      return { previous };
     });
-    if (target) {
+    if (saved) {
       const link = `${origin}/#/magic?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
       const dir = (await db.directory(b)).data;
       const org = dir?.settings.orgName ?? 'L2L Consulting Team';
@@ -428,6 +431,12 @@ export async function requestMagicLink(request: Request, env: Env) {
           replyTo: dir?.settings.supportEmail,
         });
       } catch (e) {
+        await db.updateUsers(b, (all) => {
+          const current = all[user.id];
+          if (!current || current.magic?.hash !== hash) return; // another request already moved on
+          if (saved.previous) current.magic = saved.previous;
+          else delete current.magic;
+        });
         console.error('Sign-in link email delivery failed.', e instanceof HttpError ? `HTTP ${e.status}` : 'Network or provider error');
       }
     }

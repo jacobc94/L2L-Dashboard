@@ -676,6 +676,30 @@ describe('email', () => {
       expect(badUnknown.json).toEqual(badKnown.json);
     });
 
+    it('keeps a prior sign-in link working when a later email fails to send', async () => {
+      configured();
+      const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
+      expect((await request(MARIA)).status).toBe(200);
+      const prior = tokenFrom(spy.mock.calls[0][1]!);
+      spy.mockResolvedValue(new Response(JSON.stringify({ message: 'provider down' }), { status: 503 }));
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect((await request(MARIA)).status).toBe(200); // anti-enumeration: same shape
+      expect(log).toHaveBeenCalled();
+      const s = new Session();
+      expect((await s.call('auth/magic-link', { body: { email: MARIA, token: prior } })).status).toBe(200);
+      expect((await s.call('state')).status).toBe(200);
+    });
+
+    it('does not leave an undelivered token when the first sign-in email fails', async () => {
+      configured();
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ message: 'rejected' }), { status: 403 }));
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect((await request(MARIA)).status).toBe(200);
+      expect(log).toHaveBeenCalled();
+      const users = JSON.parse(bucket.files.get('users.json')!.text) as Record<string, { magic?: unknown }>;
+      expect(users.c_maria.magic).toBeUndefined();
+    });
+
     it('rejects expired links, requires configured mail and a trusted public URL, and rate limits requests', async () => {
       expect((await request(MARIA)).status).toBe(503); // mail not configured yet
       configured();
