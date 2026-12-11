@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react';
+import { Building2, Pencil, Plus, Sparkles, Trash2, UserPlus, Users } from 'lucide-react';
 import { Avatar, Badge, Btn, Card, CardHeader, Empty, Field, Input, Modal, PageHeader, Select, Textarea } from '../components/ui';
 import { go, useStore } from '../store';
 import { STATUS_LABEL, isStaffCoach } from '../hooks';
@@ -7,6 +7,7 @@ import { Client, Organization, Staff } from '../types';
 import { uid } from '../utils/id';
 import { removeStaff } from '../utils/actions';
 import { InviteModal } from '../components/InviteModal';
+import { OnboardClientWizard } from '../components/OnboardClientWizard';
 import { DEMO_CODE } from '../data/seed';
 
 export function PeoplePage() {
@@ -14,9 +15,10 @@ export function PeoplePage() {
   const [inviting, setInviting] = React.useState<Client | null>(null);
   const [editing, setEditing] = React.useState<Client | 'new' | null>(null);
   const [orgOpen, setOrgOpen] = React.useState<Organization | 'new' | null>(null);
+  const [onboarding, setOnboarding] = React.useState(false);
   return (
     <div data-tour="admin-people">
-      <PageHeader title="People" subtitle="Everyone who takes part in a program." actions={<><Btn variant="secondary" icon={<Building2 className="h-4 w-4" />} onClick={() => setOrgOpen('new')}>Add organization</Btn><Btn variant="accent" icon={<UserPlus className="h-4 w-4" />} onClick={() => setEditing('new')}>Add client</Btn></>} />
+      <PageHeader title="People" subtitle="Everyone who takes part in a program." actions={<><Btn variant="accent" icon={<Sparkles className="h-4 w-4" />} onClick={() => setOnboarding(true)}>Onboard new client</Btn><Btn variant="secondary" icon={<Building2 className="h-4 w-4" />} onClick={() => setOrgOpen('new')}>Add organization</Btn><Btn variant="secondary" icon={<UserPlus className="h-4 w-4" />} onClick={() => setEditing('new')}>Add client</Btn></>} />
       <div className="space-y-5">
         {state.orgs.map((o) => {
           const clients = state.clients.filter((c) => c.orgId === o.id);
@@ -48,6 +50,7 @@ export function PeoplePage() {
       {editing && <ClientModal client={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
       {orgOpen && <OrgModal org={orgOpen === 'new' ? undefined : orgOpen} onClose={() => setOrgOpen(null)} />}
       {inviting && <InviteModal person={inviting} onClose={() => setInviting(null)} />}
+      {onboarding && <OnboardClientWizard onClose={() => setOnboarding(false)} />}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { go, useStore } from '../store';
 import { STATUS_LABEL, useClientEngagement, useDirectory, useViewer } from '../hooks';
 import { Engagement } from '../types';
 import { summarizeHours } from '../utils/hours';
-import { fmtDate, fmtHours, fmtRelativeDay, hoursUntil, nowIso, parseDateTime, weekStart, todayIso } from '../utils/dates';
+import { fmtDate, fmtHours, fmtRelativeDay, hoursUntil, nowIso, parseDateTime, timezoneLabel, weekStart, todayIso } from '../utils/dates';
 import { SessionsPanel } from '../panels/SessionsPanel';
 import { PreProgramPanel } from '../panels/PreProgramPanel';
 import { ContractPanel } from '../panels/ContractPanel';
@@ -15,6 +15,7 @@ import { MessagesPanel } from '../panels/MessagesPanel';
 import { GoalsPanel, PhaseTracker } from '../panels/GoalsPanel';
 import { CloseoutPanel } from '../panels/CloseoutPanel';
 import { BookingModal } from '../panels/BookingModal';
+import { StartHereChecklist } from '../components/StartHere';
 import { ResourcesPage } from './ResourcesPage';
 
 function NoProgram() {
@@ -68,6 +69,8 @@ export function ClientHome() {
         </div>
       )}
 
+      <StartHereChecklist engagement={e} />
+
       {e.status === 'Pre-program' && (
         <Card className="mb-5 border-amber-200 bg-amber-50/60 p-5 dark:border-amber-800 dark:bg-amber-950/40">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -84,7 +87,7 @@ export function ClientHome() {
         <div className="space-y-5 lg:col-span-2">
           <Card data-tour="client-next-session" className="overflow-hidden">
             <div className="bg-brand-800 px-5 py-4 text-white">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-crimson-300">Next session</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-crimson-300">Next session · {timezoneLabel(state.settings.timezone)}</p>
               {next ? (
                 <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
                   <div>
@@ -140,6 +143,7 @@ export function ClientHome() {
               <Ring pct={hours.usedPct} size={92}><div><div className="font-display text-2xl font-extrabold leading-none">{fmtHours(hours.remaining)}</div><div className="text-[10px] font-bold uppercase text-brand-400">hrs left</div></div></Ring>
               <ul className="space-y-1 text-sm"><li><b>{fmtHours(hours.used)}</b> <span className="text-brand-500">used</span></li><li><b>{fmtHours(hours.scheduled)}</b> <span className="text-brand-500">scheduled</span></li><li><b>{fmtHours(hours.unbooked)}</b> <span className="text-brand-500">still available</span></li></ul>
             </div>
+            <p className="mt-3 text-[11px] leading-relaxed text-brand-400">Used = logged by your coach. Scheduled = on the calendar. Still available = left to book.</p>
           </Card>
           <Card className="p-5">
             <p className="text-[11px] font-bold uppercase tracking-wide text-brand-400">Goal progress</p>

@@ -50,7 +50,7 @@ import {
   setSavedTourSession,
   setTutorialSeenLocal,
 } from './storage';
-import { CURRICULA, groupStepsByChapter, TutorialIconKey, TutorialStep } from './tutorialData';
+import { CURRICULA, essentialsSteps, groupStepsByChapter, TutorialIconKey, TutorialStep } from './tutorialData';
 
 export type TutorialView = 'closed' | 'hub' | 'tour' | 'minimized';
 
@@ -58,7 +58,7 @@ interface TutorialContextValue {
   view: TutorialView;
   stepIndex: number;
   openHub: () => void;
-  startTour: (index?: number) => void;
+  startTour: (index?: number, opts?: { essentials?: boolean }) => void;
   minimizeTour: () => void;
   resumeTour: () => void;
   closeTutorial: () => void;
@@ -78,6 +78,13 @@ export function useTutorial(): TutorialContextValue {
     resumeTour: () => {},
     closeTutorial: () => {},
   };
+}
+
+export interface TutorialInitialState {
+  view: TutorialView;
+  stepIndex?: number;
+  firstLogin?: boolean;
+  essentials?: boolean;
 }
 
 function StepIcon({ icon, className = 'h-5 w-5' }: { icon: TutorialIconKey; className?: string }) {
@@ -120,12 +127,6 @@ interface SpotlightBox {
   vh: number;
 }
 
-export interface TutorialInitialState {
-  view: TutorialView;
-  stepIndex?: number;
-  firstLogin?: boolean;
-}
-
 export function TutorialProvider({
   children,
   initialState,
@@ -136,11 +137,16 @@ export function TutorialProvider({
   const { mode, auth, state, markTutorialSeen } = useStore();
   const viewer = useViewer();
   const curriculum = CURRICULA[viewer.role];
-  const totalSteps = curriculum.steps.length;
+  const [essentialsOnly, setEssentialsOnly] = React.useState<boolean>(!!initialState?.essentials || !!initialState?.firstLogin);
+  const tourSteps = React.useMemo(
+    () => (essentialsOnly ? essentialsSteps(viewer.role) : curriculum.steps),
+    [essentialsOnly, viewer.role, curriculum.steps],
+  );
+  const totalSteps = tourSteps.length;
 
   const [view, setView] = React.useState<TutorialView>(initialState?.view ?? 'closed');
   const [stepIndex, setStepIndex] = React.useState<number>(() =>
-    Math.max(0, Math.min(totalSteps - 1, initialState?.stepIndex ?? 0)),
+    Math.max(0, Math.min(Math.max(totalSteps - 1, 0), initialState?.stepIndex ?? 0)),
   );
   const [firstLogin, setFirstLogin] = React.useState<boolean>(!!initialState?.firstLogin);
   const [completedIds, setCompletedIds] = React.useState<string[]>(() => getCompletedSteps(viewer.role, viewer.id));
@@ -158,7 +164,10 @@ export function TutorialProvider({
 
     const saved = getSavedTourSession(viewer.id);
     if (saved) {
-      const clamped = Math.max(0, Math.min(totalSteps - 1, saved.stepIndex));
+      const useEssentials = !!saved.essentials || !!saved.firstLogin;
+      setEssentialsOnly(useEssentials);
+      const stepsLen = (useEssentials ? essentialsSteps(viewer.role) : curriculum.steps).length;
+      const clamped = Math.max(0, Math.min(stepsLen - 1, saved.stepIndex));
       setStepIndex(clamped);
       setFirstLogin(!!saved.firstLogin);
       setView(saved.view);
@@ -173,16 +182,18 @@ export function TutorialProvider({
       sandbox,
     });
     if (!seen) {
+      setEssentialsOnly(true);
       setStepIndex(0);
       setFirstLogin(true);
       setView('tour');
-      setSavedTourSession(viewer.id, { view: 'tour', stepIndex: 0, firstLogin: true });
+      setSavedTourSession(viewer.id, { view: 'tour', stepIndex: 0, firstLogin: true, essentials: true });
     } else if (switchedUser) {
       setView('closed');
       setStepIndex(0);
       setFirstLogin(false);
+      setEssentialsOnly(false);
     }
-  }, [initialState, mode, auth, viewer.role, viewer.id, totalSteps]);
+  }, [initialState, mode, auth, viewer.role, viewer.id, curriculum.steps]);
 
   const recordSeen = React.useCallback(() => {
     const sandbox = sandboxActive();
@@ -191,11 +202,11 @@ export function TutorialProvider({
   }, [mode, viewer.id, markTutorialSeen]);
 
   // Mark current step completed and navigate to its route during active tour
-  const currentStep: TutorialStep | undefined = curriculum.steps[stepIndex] ?? curriculum.steps[0];
+  const currentStep: TutorialStep | undefined = tourSteps[stepIndex] ?? tourSteps[0];
   React.useEffect(() => {
     if (view !== 'tour' || !currentStep) return;
     setCompletedIds(markStepCompleted(viewer.role, viewer.id, currentStep.id));
-    setSavedTourSession(viewer.id, { view: 'tour', stepIndex, firstLogin });
+    setSavedTourSession(viewer.id, { view: 'tour', stepIndex, firstLogin, essentials: essentialsOnly });
     if (currentStep.getRoute && typeof window !== 'undefined') {
       const targetRoute = currentStep.getRoute(state, viewer.id);
       if (targetRoute) {
@@ -203,14 +214,14 @@ export function TutorialProvider({
         if (currentHash !== targetRoute) go(targetRoute);
       }
     }
-  }, [view, stepIndex, currentStep, viewer.role, viewer.id, state, firstLogin]);
+  }, [view, stepIndex, currentStep, viewer.role, viewer.id, state, firstLogin, essentialsOnly]);
 
   // Persist hub / minimized state in session storage
   React.useEffect(() => {
     if (initialState) return;
     if (view === 'closed') setSavedTourSession(viewer.id, null);
-    else setSavedTourSession(viewer.id, { view, stepIndex, firstLogin });
-  }, [view, stepIndex, firstLogin, viewer.id, initialState]);
+    else setSavedTourSession(viewer.id, { view, stepIndex, firstLogin, essentials: essentialsOnly });
+  }, [view, stepIndex, firstLogin, essentialsOnly, viewer.id, initialState]);
 
   // Detect if another dialog (e.g., BookingModal, NewProgramModal) opens while touring so we never block it
   React.useEffect(() => {
@@ -237,13 +248,16 @@ export function TutorialProvider({
   }, []);
 
   const startTour = React.useCallback(
-    (index = 0) => {
-      const clamped = Math.max(0, Math.min(totalSteps - 1, index));
+    (index = 0, opts?: { essentials?: boolean }) => {
+      const nextEssentials = opts?.essentials ?? false;
+      setEssentialsOnly(nextEssentials);
+      const len = (nextEssentials ? essentialsSteps(viewer.role) : curriculum.steps).length;
+      const clamped = Math.max(0, Math.min(len - 1, index));
       setAutoYieldedToModal(false);
       setStepIndex(clamped);
       setView('tour');
     },
-    [totalSteps],
+    [viewer.role, curriculum.steps],
   );
 
   const minimizeTour = React.useCallback(() => {
@@ -340,7 +354,7 @@ function TutorialHubModal({
   firstLogin: boolean;
   completedIds: string[];
   currentStepIndex: number;
-  onStartTour: (index?: number) => void;
+  onStartTour: (index?: number, opts?: { essentials?: boolean }) => void;
   onResetProgress: () => void;
   onClose: () => void;
 }) {
@@ -491,22 +505,25 @@ function TutorialHubModal({
                             : 'Walk through the live portal step by step'}
                       </p>
                       <p className="mt-0.5 text-xs text-brand-500 dark:text-brand-300">
-                        Navigates each page automatically, spotlights real controls, and lets you pause anytime to try features live.
+                        New here? Start with the 2-minute essentials tour. The full guide covers every detail when you want it.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      <Btn variant="accent" size="sm" icon={<Play className="h-3.5 w-3.5" />} onClick={() => onStartTour(0, { essentials: true })}>
+                        Quick start (~2 min)
+                      </Btn>
                       {completedCount > 0 && currentStepIndex > 0 && currentStepIndex < curriculum.steps.length && (
-                        <Btn variant="accent" size="sm" icon={<Play className="h-3.5 w-3.5" />} onClick={() => onStartTour(currentStepIndex)}>
+                        <Btn variant="secondary" size="sm" icon={<Play className="h-3.5 w-3.5" />} onClick={() => onStartTour(currentStepIndex)}>
                           Resume (Step {currentStepIndex + 1})
                         </Btn>
                       )}
                       <Btn
-                        variant={completedCount > 0 && currentStepIndex > 0 ? 'secondary' : 'accent'}
+                        variant="secondary"
                         size="sm"
                         icon={<Play className="h-3.5 w-3.5" />}
                         onClick={() => onStartTour(0)}
                       >
-                        {completedCount > 0 ? 'Start from Step 1' : 'Start Interactive Tour'}
+                        Full guide ({curriculum.steps.length} steps)
                       </Btn>
                       {completedCount > 0 && (
                         <Btn variant="ghost" size="sm" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={onResetProgress} title="Reset step checkmarks">

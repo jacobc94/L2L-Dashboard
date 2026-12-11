@@ -5,7 +5,7 @@ import { go, useStore } from '../store';
 import { STATUS_LABEL, STATUS_TONE, useDirectory, useMyEngagements, useViewer } from '../hooks';
 import { AppState, ContractStatus, OutboxEmail } from '../types';
 import { summarizeHours } from '../utils/hours';
-import { fmtDate, fmtHours, nowIso } from '../utils/dates';
+import { fmtDate, fmtHours, nowIso, TIMEZONE_OPTIONS } from '../utils/dates';
 import { deriveReminders, queueDueEmails, queueWeeklyDigests, staffHref } from '../utils/reminders';
 import { toCsv } from '../utils/csv';
 import { QB_HEADER, quickbooksInvoiceRows } from '../utils/quickbooks';
@@ -196,14 +196,14 @@ export function RemindersPage() {
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <Btn variant="primary" icon={<Bell className="h-4 w-4" />} onClick={() => { let n = 0; mutate((d) => { n = queueDueEmails(d, deriveReminders(d)); }); setScan(n ? `Queued ${n} new reminder email${n === 1 ? '' : 's'}.` : 'No new reminder emails are due.'); }}>Scan reminders & queue emails</Btn>
-            {v.isAdmin && <Btn variant="secondary" icon={<Send className="h-4 w-4" />} onClick={() => { let n = 0; mutate((d) => { n = queueWeeklyDigests(d); }); setScan(n ? `Queued ${n} weekly digest${n === 1 ? '' : 's'}.` : 'This week\'s digests are already queued.'); }}>Queue weekly digests</Btn>}
-            {mode === 'cloud' && canEmail && queued.length > 0 && <Btn variant="accent" disabled={sending} icon={<Send className="h-4 w-4" />} onClick={sendAll}>{sending ? 'Sending…' : `Send all (${Math.min(queued.length, 100)})`}</Btn>}
+            <Btn variant="primary" icon={<Bell className="h-4 w-4" />} onClick={() => { let n = 0; mutate((d) => { n = queueDueEmails(d, deriveReminders(d)); }); setScan(n ? `Prepared ${n} new reminder email${n === 1 ? '' : 's'}.` : 'No new reminder emails are due.'); }}>Prepare reminder emails</Btn>
+            {v.isAdmin && <Btn variant="secondary" icon={<Send className="h-4 w-4" />} onClick={() => { let n = 0; mutate((d) => { n = queueWeeklyDigests(d); }); setScan(n ? `Prepared ${n} weekly digest${n === 1 ? '' : 's'}.` : 'This week\'s digests are already prepared.'); }}>Prepare weekly digests</Btn>}
+            {mode === 'cloud' && canEmail && queued.length > 0 && <Btn variant="accent" disabled={sending} icon={<Send className="h-4 w-4" />} onClick={sendAll}>{sending ? 'Sending…' : `Send waiting emails (${Math.min(queued.length, 100)})`}</Btn>}
             {(scan || sendMsg) && <span role="status" className="text-sm font-semibold text-emerald-700">{sendMsg || scan}</span>}
           </div>
           <Card>
-            <CardHeader title={`Outbox (${queued.length} queued)`} icon={<Mail className="h-5 w-5" />} />
-            {outbox.length === 0 ? <Empty title="Outbox is empty" hint="Scan reminders to queue the ones that are due." /> : (
+            <CardHeader title={`Waiting to send (${queued.length})`} icon={<Mail className="h-5 w-5" />} />
+            {outbox.length === 0 ? <Empty title="No emails waiting" hint="Prepare reminder emails when something is due." /> : (
               <ul className="divide-y divide-brand-50">{outbox.map((o) => <OutboxRow key={o.id} mail={o} />)}</ul>
             )}
           </Card>
@@ -303,7 +303,7 @@ export function SettingsPage() {
           <Field label="Default session (minutes)">{num('defaultSessionMinutes')}</Field>
           <Field label="Session reminder lead (hours)">{num('sessionReminderHours')}</Field>
           <Field label="Low-hours alert at"><Select value={s.lowHoursThreshold} onChange={(e) => setS({ ...s, lowHoursThreshold: Number(e.target.value) })}>{[0.6, 0.7, 0.8, 0.9].map((n) => <option key={n} value={n}>{n * 100}% used</option>)}</Select></Field>
-          <Field label="Business timezone" className="sm:col-span-2" hint="Every session time in the portal is in this zone."><Select value={s.timezone} onChange={(e) => setS({ ...s, timezone: e.target.value })}>{['America/Los_Angeles', 'America/Denver', 'America/Phoenix', 'America/Chicago', 'America/New_York', 'Pacific/Honolulu', 'America/Anchorage'].map((z) => <option key={z}>{z}</option>)}</Select></Field>
+          <Field label="Business timezone" className="sm:col-span-2" hint="Every session time in the portal uses this zone (L2L is on Pacific Time)."><Select value={s.timezone} onChange={(e) => setS({ ...s, timezone: e.target.value })}>{TIMEZONE_OPTIONS.map((z) => <option key={z.id} value={z.id}>{z.label}</option>)}</Select></Field>
           <Field label="Weekly digest email"><Select value={s.weeklyDigestDay} onChange={(e) => setS({ ...s, weeklyDigestDay: Number(e.target.value) })}><option value={-1}>Never</option>{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => <option key={d} value={i}>{d}</option>)}</Select></Field>
           <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-brand-700" checked={s.autoSendReminders} onChange={(e) => setS({ ...s, autoSendReminders: e.target.checked })} />Send due reminders automatically<span className="text-xs text-brand-400">(live server only)</span></label>
           <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="h-4 w-4 accent-brand-700" checked={s.requireApproval} onChange={(e) => setS({ ...s, requireApproval: e.target.checked })} />Client bookings need coach confirmation</label>

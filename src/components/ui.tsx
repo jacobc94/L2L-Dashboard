@@ -142,6 +142,29 @@ export const Textarea = ({ className = '', rows = 3, ...p }: React.TextareaHTMLA
   <textarea rows={rows} className={cx('field resize-y', className)} {...p} />
 );
 
+/** Password field with a show/hide toggle for less technical users. */
+export function PasswordInput({ className = '', ...p }: React.InputHTMLAttributes<HTMLInputElement>) {
+  const [show, setShow] = React.useState(false);
+  return (
+    <div className="relative">
+      <input
+        {...p}
+        type={show ? 'text' : 'password'}
+        className={cx('field pr-11', className)}
+      />
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={show ? 'Hide password' : 'Show password'}
+        onClick={() => setShow((s) => !s)}
+        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-1.5 py-1 text-[11px] font-bold uppercase tracking-wide text-brand-500 hover:bg-brand-50 hover:text-brand-800 dark:text-brand-300 dark:hover:bg-brand-800 dark:hover:text-brand-50"
+      >
+        {show ? 'Hide' : 'Show'}
+      </button>
+    </div>
+  );
+}
+
 export function Progress({ value, tone = 'teal', className = '' }: { value: number; tone?: 'teal' | 'crimson' | 'green' | 'amber'; className?: string }) {
   const bar = { teal: 'bg-brand-600 dark:bg-brand-400', crimson: 'bg-crimson-600 dark:bg-crimson-500', green: 'bg-emerald-500', amber: 'bg-amber-500' }[tone];
   return (

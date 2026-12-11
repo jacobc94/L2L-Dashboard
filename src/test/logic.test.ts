@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildSeed } from '../data/seed';
-import { setNow } from '../utils/dates';
+import { setNow, timezoneLabel, TIMEZONE_OPTIONS, wallClockToInstant } from '../utils/dates';
 import { summarizeHours, unloggedSessions } from '../utils/hours';
 import { openSlots } from '../utils/slots';
 import { buildDigest, deriveReminders, queueDueEmails, queueWeeklyDigests, remindersFor, staffHref } from '../utils/reminders';
@@ -233,5 +233,17 @@ describe('isStaffCoach', () => {
     expect(isStaffCoach({ ...base, role: 'admin', isCoach: false, availability: [{ day: 1, start: '09:00', end: '10:00' }] })).toBe(false);
     expect(isStaffCoach({ ...base, role: 'admin', isCoach: true, availability: [] })).toBe(true);
     expect(isStaffCoach({ ...base, role: 'admin', availability: [{ day: 1, start: '09:00', end: '10:00' }] })).toBe(true);
+  });
+});
+
+describe('timezone helpers', () => {
+  it('labels America/Los_Angeles as Pacific Time', () => {
+    expect(timezoneLabel('America/Los_Angeles')).toBe('Pacific Time');
+    expect(TIMEZONE_OPTIONS[0].id).toBe('America/Los_Angeles');
+  });
+  it('converts a Pacific wall-clock to a real instant', () => {
+    // 2026-07-15 10:00 PDT = 17:00 UTC
+    const instant = wallClockToInstant('2026-07-15T10:00', 'America/Los_Angeles');
+    expect(instant.toISOString()).toBe('2026-07-15T17:00:00.000Z');
   });
 });

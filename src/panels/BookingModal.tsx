@@ -1,11 +1,11 @@
 import React from 'react';
-import { AlertTriangle, CalendarCheck, Clock, Video } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, Clock, MessageSquare, Video } from 'lucide-react';
 import { Btn, Field, Input, Modal, Select, cx } from '../components/ui';
-import { useStore } from '../store';
+import { go, useStore } from '../store';
 import { useViewer } from '../hooks';
 import { Engagement, Session, SessionMode, SessionType } from '../types';
 import { openSlots } from '../utils/slots';
-import { DAY_SHORT, fmtDate, fmtHours, fmtTime, parseDate } from '../utils/dates';
+import { DAY_SHORT, fmtDate, fmtHours, fmtTime, parseDate, timezoneLabel } from '../utils/dates';
 import { summarizeHours } from '../utils/hours';
 import { bookSession, rescheduleSession } from '../utils/actions';
 
@@ -116,16 +116,21 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
         </p>
       )}
 
-      <div className="mt-5 flex items-center justify-between">
+      <div className="mt-5 flex items-center justify-between gap-2">
         <h4 className="font-display text-sm font-bold dark:text-brand-50">Pick a time with {coachFirst}</h4>
-        <span className="flex items-center gap-1 text-xs text-brand-400 dark:text-brand-300"><Clock className="h-3.5 w-3.5" />{coach?.timezone ?? state.settings.timezone}</span>
+        <span className="flex items-center gap-1 text-xs text-brand-400 dark:text-brand-300"><Clock className="h-3.5 w-3.5" />All times in {timezoneLabel(state.settings.timezone)}</span>
       </div>
 
       {!custom && (
         days.length === 0 ? (
-          <p className="mt-3 rounded-lg bg-brand-50 p-4 text-sm text-brand-600 dark:bg-brand-800/60 dark:text-brand-200">
-            No open times in the next {state.settings.bookingWindowDays} days for a {duration}-minute session. Try a shorter length{v.isStaff ? ' or enter a custom time' : ' or message your coach'}.
-          </p>
+          <div className="mt-3 rounded-lg bg-brand-50 p-4 text-sm text-brand-600 dark:bg-brand-800/60 dark:text-brand-200">
+            <p>No open times in the next {state.settings.bookingWindowDays} days for a {duration}-minute session. Try a shorter length{v.isStaff ? ', enter a custom time,' : ''} or ask {coachFirst} to open more availability.</p>
+            {v.role === 'client' && (
+              <Btn className="mt-3" size="sm" variant="accent" icon={<MessageSquare className="h-3.5 w-3.5" />} onClick={() => { onClose(); go('/messages'); }}>
+                Message {coachFirst}
+              </Btn>
+            )}
+          </div>
         ) : (
           <>
             <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Day">
