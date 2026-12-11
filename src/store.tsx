@@ -59,6 +59,7 @@ interface StoreValue {
   bootstrap: (v: { key: string; name: string; email: string; passcode: string }) => Promise<string | null>;
   join: (v: { email: string; code: string; passcode: string }) => Promise<string | null>;
   resetPasscode: (v: { email: string; token: string; passcode: string }) => Promise<string | null>;
+  magicSignIn: (v: { email: string; token: string }) => Promise<string | null>;
   continueAs: (userId: string) => Promise<string | null>;
   signOutAccount: (userId: string) => Promise<void>;
   signInAs: (role: Role, id: string) => void;
@@ -290,6 +291,14 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
     }
     catch (e) { return e instanceof ApiError ? e.message : 'Could not reach the server.'; }
   };
+  const magicSignIn: StoreValue['magicSignIn'] = async (v) => {
+    try {
+      const { data } = await api<{ user: AuthSession }>('auth/magic-link', { body: v });
+      await afterAuth(data.user.id);
+      return null;
+    }
+    catch (e) { return e instanceof ApiError ? e.message : 'Could not reach the server.'; }
+  };
   const continueAs: StoreValue['continueAs'] = async (userId) => {
     setTabUserId(userId);
     etagRef.current = null;
@@ -372,7 +381,7 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
     mode, state, auth: me ? auth : null, me,
     isStaff: auth?.role === 'admin' || auth?.role === 'coach',
     isAdmin, configProblems, needsBootstrap, canEmail, cloudAccounts,
-    signIn, bootstrap, join, resetPasscode, continueAs, signOutAccount,
+    signIn, bootstrap, join, resetPasscode, magicSignIn, continueAs, signOutAccount,
     signInAs: (role, id) => persistDemoAuth({ role, id }),
     signOut, deleteAccount, markTutorialSeen, mutate,
     resetDemo: () => setState(buildSeed()),

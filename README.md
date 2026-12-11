@@ -10,7 +10,7 @@ It runs in two modes, picked automatically:
 |---|---|---|
 | When | no API present (`npm run dev`, static hosting) | the `/api` functions are deployed |
 | Data | fictional, in the browser's localStorage | your R2 bucket |
-| Sign-in | demo buttons | invite code + your own passcode |
+| Sign-in | demo buttons | invite code + your own passcode, or an emailed sign-in link |
 | Access rules | UI only | **enforced on the server** |
 
 ```bash
@@ -69,6 +69,8 @@ Enforced by the server in live mode (`server/scope.ts` decides what is *sent*; `
 
 Sign-in uses PBKDF2-hashed passcodes, 7-day signed `HttpOnly` cookies, a CSRF header on every write, per-account and per-IP lockout,
 and the same error for unknown email vs wrong passcode. Changing a passcode (or someone's role) signs out their other sessions.
+People who have already joined can instead ask for an email sign-in link: a one-time link (only its hash is stored) that expires
+in 20 minutes and starts the same session; the request response never reveals whether an email has an account.
 
 ## How the pieces work
 
@@ -90,7 +92,8 @@ and the same error for unknown email vs wrong passcode. Changing a passcode (or 
   but a heavy multi-user workload or hundreds of engagements would be better on D1. Fine for a coaching practice's scale; it re-reads all
   engagements on each poll (every 30s while a tab is open and visible).
 - **R2 has no point-in-time restore.** Use *Settings → Download full backup* on a schedule.
-- **Passcode reset emails** require Resend and the configured public `APP_URL`. Reset links expire after one hour and
-  can be used once; the sign-in page does not disclose whether an email belongs to an account.
+- **Passcode reset and sign-in link emails** require Resend and the configured public `APP_URL`. Reset links expire after one
+  hour and sign-in links after 20 minutes; both can be used once, and the sign-in page does not disclose whether an email
+  belongs to an account.
 - **Contract terms are starter text, not legal advice.** Have counsel review them (*Settings*); a typed-name e-signature may not meet your needs.
 - The L2L site publishes no pricing, packages or durations, so fees/hours in the demo data are placeholders.
