@@ -333,9 +333,11 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
       detectBackend().then((c) => { if (c?.accounts) setCloudAccounts(c.accounts); }).catch(() => undefined);
       return null;
     }
-    let err: string | null = null;
-    mutate((d) => { err = removeClientAccount(d, auth.id); });
+    // Apply on a clone — do not use mutate(), which always auto-activates and commits even when removal refuses.
+    const draft = structuredClone(stateRef.current);
+    const err = removeClientAccount(draft, auth.id);
     if (err) return err;
+    setState(draft);
     persistDemoAuth(null);
     return null;
   };

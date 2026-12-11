@@ -474,7 +474,7 @@ export async function deleteAccount(request: Request, env: Env, actor: SessionUs
   }
   await clearFailures(b, 'u', me.email);
 
-  // Preflight: never strand a team/cohort with zero participants.
+  // Fail fast before any writes when the current roster already blocks deletion.
   const engIds = await listEngagementIds(b);
   for (const id of engIds) {
     const cur = (await readJson<EngagementFile | null>(b, db.engagementKey(id), null)).data;
@@ -486,33 +486,25 @@ export async function deleteAccount(request: Request, env: Env, actor: SessionUs
     }
   }
 
-  const emails = new Set<string>([me.email.toLowerCase()]);
-  await db.updateDirectory(b, (d) => {
-    const c = d.clients.find((x) => x.id === actor.id);
-    if (!c) return;
-    emails.add(c.email.toLowerCase());
-    // Keep the row (anonymized) so solo engagements still resolve for coaches/billing.
-    c.name = 'Former client';
-    c.title = '';
-    c.email = `deleted+${actor.id}@invalid.local`;
-    c.phone = undefined;
-    c.portal = undefined;
-    c.joined = false;
-  });
-
+  // Engagements first (CAS rechecks type + roster). Profile wipe / credential drop come after so a
+  // failed engagement write cannot leave the person signed in with PII already scrubbed.
   for (const id of engIds) {
     const key = db.engagementKey(id);
     const cur = (await readJson<EngagementFile | null>(b, key, null)).data;
     if (!cur || !cur.engagement.clientIds.includes(actor.id)) continue;
-    const isSolo = cur.engagement.type === 'Executive Coaching';
     await update<EngagementFile | null, void>(b, key, () => null, (f) => {
-      if (!f) return;
-      if (isSolo) {
+      if (!f || !f.engagement.clientIds.includes(actor.id)) return;
+      const remaining = f.engagement.clientIds.filter((cid) => cid !== actor.id);
+      // Authoritative check under compare-and-swap: refuse empty team/cohort rosters.
+      if (f.engagement.type !== 'Executive Coaching' && remaining.length === 0) {
+        throw new HttpError(409, 'You are the last person on a team program. Ask an L2L admin to close that program before deleting your account.');
+      }
+      if (f.engagement.type === 'Executive Coaching') {
         if (f.engagement.status === 'Active' || f.engagement.status === 'Pre-program' || f.engagement.status === 'Paused') {
           f.engagement.status = 'Completed';
         }
       } else {
-        f.engagement.clientIds = f.engagement.clientIds.filter((cid) => cid !== actor.id);
+        f.engagement.clientIds = remaining;
       }
       f.preTasks = f.preTasks.filter((t) => t.clientId !== actor.id);
       f.checkIns = f.checkIns.filter((ci) => ci.clientId !== actor.id);
@@ -521,13 +513,31 @@ export async function deleteAccount(request: Request, env: Env, actor: SessionUs
     });
   }
 
+  const emails = new Set<string>([me.email.toLowerCase()]);
+  const dir = (await db.directory(b)).data;
+  const directoryEmail = dir?.clients.find((c) => c.id === actor.id)?.email;
+  if (directoryEmail) emails.add(directoryEmail.toLowerCase());
+
   await db.updateOutbox(b, (ob) => {
     const kept = ob.filter((o) => !(o.status === 'queued' && emails.has(o.toEmail.toLowerCase())));
     if (kept.length !== ob.length) ob.splice(0, ob.length, ...kept);
   });
 
-  // Drop login credentials last so a mid-flight failure can still be retried after password check.
+  // Kill login before wiping the directory row. If anonymize fails after this, the account is
+  // unusable but PII is still intact for an admin to finish cleanup — never the reverse.
   await removeUser(b, actor.id);
+
+  await db.updateDirectory(b, (d) => {
+    const c = d.clients.find((x) => x.id === actor.id);
+    if (!c) return;
+    // Keep the row (anonymized) so solo engagements still resolve for coaches/billing.
+    c.name = 'Former client';
+    c.title = '';
+    c.email = `deleted+${actor.id}@invalid.local`;
+    c.phone = undefined;
+    c.portal = undefined;
+    c.joined = false;
+  });
 
   const headers = new Headers();
   headers.append('Set-Cookie', clearCookie(request, cookieNameFor(actor.id)));

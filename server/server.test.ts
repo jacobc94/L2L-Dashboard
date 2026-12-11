@@ -954,4 +954,29 @@ describe('storage layout', () => {
     expect(String(del.json?.error ?? '')).toMatch(/last person on a team program/i);
     expect((await priya.call('state')).status).toBe(200);
   });
+
+  it('refuses deletion when a concurrent roster edit leaves them last on a team program', async () => {
+    const priya = await as(PRIYA);
+    const admin = await as(ADMIN);
+    await admin.edit((d) => {
+      const team = d.engagements.find((e) => e.id === 'e_team')!;
+      team.clientIds = ['c_priya', 'c_tom'];
+    });
+    // Between Priya's engagement read and write, the peer is removed — CAS must recheck and refuse.
+    bucket.beforePut = (key) => {
+      if (key !== 'engagements/e_team.json') return;
+      const f = JSON.parse(bucket.files.get(key)!.text);
+      f.engagement.clientIds = ['c_priya'];
+      bucket.files.set(key, { text: JSON.stringify(f), etag: 'raced' });
+    };
+    const del = await priya.call('auth/delete-account', { body: { passcode: PASS } });
+    expect(del.status).toBe(409);
+    expect(String(del.json?.error ?? '')).toMatch(/last person on a team program/i);
+
+    const full = await loadFullState(bucket, STATE_VERSION);
+    expect(full!.engagements.find((e) => e.id === 'e_team')!.clientIds).toEqual(['c_priya']);
+    expect(full!.clients.find((c) => c.id === 'c_priya')!.name).toBe('Priya Nair');
+    expect(JSON.parse(bucket.files.get('users.json')!.text).c_priya).toBeDefined();
+    expect((await priya.call('state')).status).toBe(200);
+  });
 });
