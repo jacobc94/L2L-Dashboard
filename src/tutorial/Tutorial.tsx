@@ -164,7 +164,8 @@ export function TutorialProvider({
 
     const saved = getSavedTourSession(viewer.id);
     if (saved) {
-      const useEssentials = !!saved.essentials || !!saved.firstLogin;
+      // Prefer the saved essentials flag; only fall back to firstLogin when the flag was never stored
+      const useEssentials = typeof saved.essentials === 'boolean' ? saved.essentials : !!saved.firstLogin;
       setEssentialsOnly(useEssentials);
       const stepsLen = (useEssentials ? essentialsSteps(viewer.role) : curriculum.steps).length;
       const clamped = Math.max(0, Math.min(stepsLen - 1, saved.stepIndex));
@@ -249,7 +250,8 @@ export function TutorialProvider({
 
   const startTour = React.useCallback(
     (index = 0, opts?: { essentials?: boolean }) => {
-      const nextEssentials = opts?.essentials ?? false;
+      // Keep the current tour mode on Resume when callers omit essentials
+      const nextEssentials = opts?.essentials ?? essentialsOnly;
       setEssentialsOnly(nextEssentials);
       const len = (nextEssentials ? essentialsSteps(viewer.role) : curriculum.steps).length;
       const clamped = Math.max(0, Math.min(len - 1, index));
@@ -257,7 +259,7 @@ export function TutorialProvider({
       setStepIndex(clamped);
       setView('tour');
     },
-    [viewer.role, curriculum.steps],
+    [viewer.role, curriculum.steps, essentialsOnly],
   );
 
   const minimizeTour = React.useCallback(() => {
@@ -295,6 +297,8 @@ export function TutorialProvider({
       {view === 'hub' && (
         <TutorialHubModal
           firstLogin={firstLogin}
+          essentialsOnly={essentialsOnly}
+          tourStepCount={totalSteps}
           completedIds={completedIds}
           currentStepIndex={stepIndex}
           onStartTour={startTour}
@@ -345,6 +349,8 @@ export function TutorialProvider({
 // ─────────────────────────────────────────────────────────────────────────────
 function TutorialHubModal({
   firstLogin,
+  essentialsOnly,
+  tourStepCount,
   completedIds,
   currentStepIndex,
   onStartTour,
@@ -352,6 +358,8 @@ function TutorialHubModal({
   onClose,
 }: {
   firstLogin: boolean;
+  essentialsOnly: boolean;
+  tourStepCount: number;
   completedIds: string[];
   currentStepIndex: number;
   onStartTour: (index?: number, opts?: { essentials?: boolean }) => void;
@@ -512,8 +520,13 @@ function TutorialHubModal({
                       <Btn variant="accent" size="sm" icon={<Play className="h-3.5 w-3.5" />} onClick={() => onStartTour(0, { essentials: true })}>
                         Quick start (~2 min)
                       </Btn>
-                      {completedCount > 0 && currentStepIndex > 0 && currentStepIndex < curriculum.steps.length && (
-                        <Btn variant="secondary" size="sm" icon={<Play className="h-3.5 w-3.5" />} onClick={() => onStartTour(currentStepIndex)}>
+                      {completedCount > 0 && currentStepIndex > 0 && currentStepIndex < tourStepCount && (
+                        <Btn
+                          variant="secondary"
+                          size="sm"
+                          icon={<Play className="h-3.5 w-3.5" />}
+                          onClick={() => onStartTour(currentStepIndex, { essentials: essentialsOnly })}
+                        >
                           Resume (Step {currentStepIndex + 1})
                         </Btn>
                       )}
@@ -521,7 +534,7 @@ function TutorialHubModal({
                         variant="secondary"
                         size="sm"
                         icon={<Play className="h-3.5 w-3.5" />}
-                        onClick={() => onStartTour(0)}
+                        onClick={() => onStartTour(0, { essentials: false })}
                       >
                         Full guide ({curriculum.steps.length} steps)
                       </Btn>

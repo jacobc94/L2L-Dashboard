@@ -30,6 +30,8 @@ export function StartHereChecklist({ engagement }: { engagement: Engagement }) {
   const clientTasks = state.preTasks.filter((t) => t.engagementId === engagement.id && t.assignee === 'client' && (!t.clientId || t.clientId === v.id));
   const openTasks = clientTasks.filter((t) => !t.done);
   const upcoming = state.sessions.some((s) => s.engagementId === engagement.id && (s.status === 'scheduled' || s.status === 'requested'));
+  const hasMet = state.sessions.some((s) => s.engagementId === engagement.id && s.status === 'completed');
+  const bookDone = upcoming || hasMet;
   const messaged = state.messages.some((m) => m.engagementId === engagement.id && m.fromId === v.id);
 
   const steps: Step[] = [
@@ -51,10 +53,14 @@ export function StartHereChecklist({ engagement }: { engagement: Engagement }) {
     },
     {
       id: 'book',
-      title: upcoming ? 'Session booked' : 'Book your first session',
-      detail: upcoming ? 'You can manage or reschedule anytime under Sessions.' : 'Pick a time that works — your coach will confirm.',
+      title: upcoming ? 'Session booked' : hasMet ? 'First session done' : 'Book your first session',
+      detail: upcoming
+        ? 'You can manage or reschedule anytime under Sessions.'
+        : hasMet
+          ? 'You can book another session anytime under Sessions.'
+          : 'Pick a time that works — your coach will confirm.',
       href: '/sessions',
-      done: upcoming,
+      done: bookDone,
       icon: <CalendarClock className="h-4 w-4" />,
     },
     {
