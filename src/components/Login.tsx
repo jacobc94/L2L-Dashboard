@@ -1,28 +1,30 @@
 import React from 'react';
-import { AlertTriangle, ArrowRight, Info, KeyRound, Lock, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Info, KeyRound, Lock, Mail, X } from 'lucide-react';
 import { Avatar, Btn, Field, Input, Logo, PasswordInput } from './ui';
 import { ThemeToggle } from '../theme';
 import { useStore } from '../store';
 import { api, ApiError } from '../api';
 
-type View = 'signin' | 'join' | 'setup' | 'request-reset' | 'reset';
+type View = 'signin' | 'join' | 'setup' | 'request-reset' | 'reset' | 'magic-request' | 'magic';
 
 function parseAccessHash() {
   const q = window.location.hash.split('?')[1] ?? '';
   const p = new URLSearchParams(q);
   if (window.location.hash.startsWith('#/join')) return { kind: 'join' as const, email: p.get('email') ?? '', code: p.get('code') ?? '' };
   if (window.location.hash.startsWith('#/reset')) return { kind: 'reset' as const, email: p.get('email') ?? '', code: p.get('token') ?? '' };
+  if (window.location.hash.startsWith('#/magic')) return { kind: 'magic' as const, email: p.get('email') ?? '', code: p.get('token') ?? '' };
   return null;
 }
 
 export function Login() {
-  const { mode, signIn, signInAs, bootstrap, join, resetPasscode, continueAs, signOutAccount, cloudAccounts, state, needsBootstrap } = useStore();
+  const { mode, signIn, signInAs, bootstrap, join, resetPasscode, magicSignIn, continueAs, signOutAccount, cloudAccounts, state, needsBootstrap } = useStore();
   const preset = React.useMemo(parseAccessHash, []);
   const [view, setView] = React.useState<View>(preset?.kind ?? (needsBootstrap ? 'setup' : 'signin'));
   const [email, setEmail] = React.useState(preset?.email ?? '');
   const [code, setCode] = React.useState('');
   const [invite, setInvite] = React.useState(preset?.kind === 'join' ? preset.code : '');
   const [resetToken] = React.useState(preset?.kind === 'reset' ? preset.code : '');
+  const [magicToken] = React.useState(preset?.kind === 'magic' ? preset.code : '');
   const [pass2, setPass2] = React.useState('');
   const [name, setName] = React.useState('');
   const [key, setKey] = React.useState('');
@@ -32,6 +34,8 @@ export function Login() {
   const cloud = mode === 'cloud';
 
   React.useEffect(() => { if (needsBootstrap && view === 'signin') setView('setup'); }, [needsBootstrap, view]);
+  // Demo mode has no email: a sign-in link can't work there, so fall back to the demo sign-in screen
+  React.useEffect(() => { if (mode === 'demo' && (view === 'magic' || view === 'magic-request')) setView('signin'); }, [mode, view]);
   const finish = (err: string | null) => {
     setBusy(false);
     setError(err);
@@ -41,13 +45,13 @@ export function Login() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (view !== 'signin' && view !== 'request-reset' && code !== pass2) { setError('The two passwords don\'t match.'); return; }
+    if (view !== 'signin' && view !== 'request-reset' && view !== 'magic-request' && code !== pass2) { setError('The two passwords don\'t match.'); return; }
     setBusy(true);
     if (view === 'signin') finish(await signIn(email, code));
     else if (view === 'join') finish(await join({ email, code: invite, passcode: code }));
     else if (view === 'reset') finish(await resetPasscode({ email, token: resetToken, passcode: code }));
-    else if (view === 'request-reset') {
-      try { await api('auth/request-reset', { body: { email } }); setRequested(true); }
+    else if (view === 'request-reset' || view === 'magic-request') {
+      try { await api(view === 'request-reset' ? 'auth/request-reset' : 'auth/request-magic-link', { body: { email } }); setRequested(true); }
       catch (err) { setError(err instanceof ApiError ? err.message : 'Could not reach the server.'); }
       setBusy(false);
     }
@@ -68,10 +72,12 @@ export function Login() {
     </div>
   );
 
-  const heading = view === 'signin' ? 'Sign in' : view === 'join' ? 'Join the portal' : view === 'setup' ? 'First-time setup' : view === 'reset' ? 'Choose a new password' : 'Reset your password';
+  const heading = view === 'signin' ? 'Sign in' : view === 'join' ? 'Join the portal' : view === 'setup' ? 'First-time setup' : view === 'reset' ? 'Choose a new password' : view === 'magic' ? 'Almost there' : view === 'magic-request' ? 'Sign in by email' : 'Reset your password';
   const sub = view === 'signin' ? 'Sign in with the email we sent you.'
     : view === 'join' ? 'Enter the invite code you were sent and choose your own password.'
     : view === 'request-reset' ? 'Enter your email and we’ll send a reset link if an account exists.'
+    : view === 'magic-request' ? 'No password needed. Enter your email and we’ll send you a sign-in link.'
+    : view === 'magic' ? 'Tap the button below to finish signing in.'
     : view === 'reset' ? 'Choose a new password for your account.'
     : 'Create the first admin account. You\'ll need the setup key stored as a secret on the server.';
 
@@ -142,8 +148,19 @@ export function Login() {
               <p className="mt-2.5 text-[11px] text-brand-400 dark:text-brand-300">Or sign in below to use a different account in this tab.</p>
             </div>
           )}
-          {requested && view === 'request-reset' ? (
-            <p role="status" className="mt-6 rounded-lg bg-brand-50 p-4 text-sm text-brand-700 dark:bg-brand-900 dark:text-brand-200">If an account exists for that email, we’ll attempt to send a reset link. If it doesn’t arrive, contact an administrator.</p>
+          {requested && (view === 'request-reset' || view === 'magic-request') ? (
+            <p role="status" className="mt-6 rounded-lg bg-brand-50 p-4 text-sm text-brand-700 dark:bg-brand-900 dark:text-brand-200">{view === 'magic-request'
+              ? 'Check your inbox. If an account exists for that email, we’ll send a sign-in link. It works once and expires in 20 minutes. If it doesn’t arrive, check your spam folder or contact an administrator.'
+              : 'If an account exists for that email, we’ll attempt to send a reset link. If it doesn’t arrive, contact an administrator.'}</p>
+          ) : view === 'magic' ? (
+            <div className="mt-6 space-y-4">
+              <p className="text-sm text-brand-600 dark:text-brand-200">You’re signing in as <span className="font-bold">{email}</span>. This link can only be used once.</p>
+              {error && <p role="alert" className="rounded-lg bg-crimson-50 p-3 text-sm font-semibold text-crimson-700 dark:bg-crimson-900/40 dark:text-crimson-300">{error}</p>}
+              <Btn variant="accent" className="w-full" disabled={busy} icon={<Mail className="h-4 w-4" />} onClick={async () => { setError(null); setBusy(true); finish(await magicSignIn({ email, token: magicToken })); }}>
+                {busy ? 'One moment…' : 'Sign me in'}
+              </Btn>
+              {error && <Btn variant="secondary" className="w-full" disabled={busy} onClick={() => { window.location.hash = ''; setView('magic-request'); setError(null); setRequested(false); }}>Email me a new link</Btn>}
+            </div>
           ) : <form onSubmit={submit} className="mt-6 space-y-4">
             {view === 'setup' && (
               <>
@@ -153,15 +170,21 @@ export function Login() {
             )}
             <Field label="Email"><Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
             {view === 'join' && <Field label="Invite code"><Input value={invite} onChange={(e) => setInvite(e.target.value)} autoComplete="one-time-code" className="font-mono tracking-wider" required /></Field>}
-            {view !== 'request-reset' && <Field label={view === 'signin' ? 'Password' : 'Choose a password'} hint={view !== 'signin' ? 'At least 10 characters. A few random words works well.' : undefined}>
+            {view !== 'request-reset' && view !== 'magic-request' && <Field label={view === 'signin' ? 'Password' : 'Choose a password'} hint={view !== 'signin' ? 'At least 10 characters. A few random words works well.' : undefined}>
               <PasswordInput autoComplete={view === 'signin' ? 'current-password' : 'new-password'} value={code} onChange={(e) => setCode(e.target.value)} required />
             </Field>}
-            {view !== 'signin' && view !== 'request-reset' && <Field label="Confirm password"><PasswordInput autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} required /></Field>}
+            {view !== 'signin' && view !== 'request-reset' && view !== 'magic-request' && <Field label="Confirm password"><PasswordInput autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} required /></Field>}
             {error && <p role="alert" className="rounded-lg bg-crimson-50 p-3 text-sm font-semibold text-crimson-700 dark:bg-crimson-900/40 dark:text-crimson-300">{error}</p>}
             <Btn type="submit" variant="accent" className="w-full" disabled={busy} icon={view === 'signin' ? <Lock className="h-4 w-4" /> : <KeyRound className="h-4 w-4" />}>
-              {busy ? 'One moment…' : view === 'signin' ? 'Sign in' : view === 'join' ? 'Create my account' : view === 'setup' ? 'Create admin account' : view === 'reset' ? 'Reset password' : 'Send reset link'}
+              {busy ? 'One moment…' : view === 'signin' ? 'Sign in' : view === 'join' ? 'Create my account' : view === 'setup' ? 'Create admin account' : view === 'reset' ? 'Reset password' : view === 'magic-request' ? 'Email me a sign-in link' : 'Send reset link'}
             </Btn>
           </form>}
+
+          {cloud && view === 'signin' && !needsBootstrap && (
+            <Btn variant="secondary" className="mt-3 w-full" disabled={busy} icon={<Mail className="h-4 w-4" />} onClick={() => { setView('magic-request'); setError(null); setRequested(false); }}>
+              Email me a sign-in link instead
+            </Btn>
+          )}
 
           {cloud && (
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm">

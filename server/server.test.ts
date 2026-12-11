@@ -630,6 +630,95 @@ describe('email', () => {
     });
   });
 
+  describe('email sign-in (magic) link', () => {
+    const configured = () => { env.RESEND_API_KEY = 're_test'; env.MAIL_FROM = 'notifications@mail.l2lconsultingteam.com'; };
+    const request = (email: string) => new Session().call('auth/request-magic-link', { body: { email } });
+    const redeem = (email: string, token: string) => new Session().call('auth/magic-link', { body: { email, token } });
+    const tokenFrom = (init: RequestInit) => {
+      const body = JSON.parse(init.body as string) as { text: string };
+      const link = body.text.split('\n').find((line) => line.startsWith(ORIGIN + '/#/magic?'))!;
+      return new URLSearchParams(new URL(link).hash.split('?')[1]).get('token')!;
+    };
+
+    it('emails a single-use link that signs in with the usual session, and the passcode still works', async () => {
+      configured();
+      const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
+      expect((await request(MARIA)).status).toBe(200);
+      expect(spy).toHaveBeenCalledTimes(1);
+      const sent = JSON.parse(spy.mock.calls[0][1]!.body as string);
+      expect(sent.to).toEqual([MARIA]);
+      const token = tokenFrom(spy.mock.calls[0][1]!);
+      expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(bucket.files.get('users.json')!.text).not.toContain(token); // only its hash is stored
+      const s = new Session();
+      const ok = await s.call('auth/magic-link', { body: { email: MARIA, token } });
+      expect(ok.status).toBe(200);
+      expect(ok.json.user.role).toBe('client');
+      expect((await s.call('state')).status).toBe(200);
+      expect((await redeem(MARIA, token)).status).toBe(400); // single use
+      expect((await new Session().login(MARIA)).status).toBe(200); // passcode login unchanged
+    });
+
+    it('gives the same response for unknown accounts, sends them nothing, and rejects their tokens the same way', async () => {
+      configured();
+      const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
+      const known = await request(MARIA);
+      const unknown = await request('unknown@example.com');
+      expect(known.status).toBe(200);
+      expect(unknown.status).toBe(200);
+      expect(unknown.json).toEqual(known.json);
+      expect(spy).toHaveBeenCalledTimes(1); // only Maria was emailed
+      const bogus = 'A'.repeat(43);
+      const badKnown = await redeem(MARIA, bogus);
+      const badUnknown = await redeem('unknown@example.com', bogus);
+      expect(badKnown.status).toBe(400);
+      expect(badUnknown.status).toBe(400);
+      expect(badUnknown.json).toEqual(badKnown.json);
+    });
+
+    it('keeps a prior sign-in link working when a later email fails to send', async () => {
+      configured();
+      const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
+      expect((await request(MARIA)).status).toBe(200);
+      const prior = tokenFrom(spy.mock.calls[0][1]!);
+      spy.mockResolvedValue(new Response(JSON.stringify({ message: 'provider down' }), { status: 503 }));
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect((await request(MARIA)).status).toBe(200); // anti-enumeration: same shape
+      expect(log).toHaveBeenCalled();
+      const s = new Session();
+      expect((await s.call('auth/magic-link', { body: { email: MARIA, token: prior } })).status).toBe(200);
+      expect((await s.call('state')).status).toBe(200);
+    });
+
+    it('does not leave an undelivered token when the first sign-in email fails', async () => {
+      configured();
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ message: 'rejected' }), { status: 403 }));
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect((await request(MARIA)).status).toBe(200);
+      expect(log).toHaveBeenCalled();
+      const users = JSON.parse(bucket.files.get('users.json')!.text) as Record<string, { magic?: unknown }>;
+      expect(users.c_maria.magic).toBeUndefined();
+    });
+
+    it('rejects expired links, requires configured mail and a trusted public URL, and rate limits requests', async () => {
+      expect((await request(MARIA)).status).toBe(503); // mail not configured yet
+      configured();
+      env.APP_URL = 'https://attacker.example/#fragment';
+      expect((await request(MARIA)).status).toBe(503);
+      env.APP_URL = ORIGIN;
+      const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
+      expect((await request(MARIA)).status).toBe(200);
+      const token = tokenFrom(spy.mock.calls[0][1]!);
+      vi.setSystemTime(new Date(NOW.getTime() + 20 * 60_000));
+      expect((await redeem(MARIA, token)).status).toBe(400); // expired at 20 minutes
+      // rate limit: 3 requests per email per 15-minute window (the clock move above started a fresh window)
+      expect((await request(MARIA)).status).toBe(200);
+      expect((await request(MARIA)).status).toBe(200);
+      expect((await request(MARIA)).status).toBe(200);
+      expect((await request(MARIA)).status).toBe(429);
+    });
+  });
+
   it('sends queued mail through Resend, only to known people, and marks it sent', async () => {
     env.RESEND_API_KEY = 're_test'; env.MAIL_FROM = 'L2L <coaching@example.com>';
     const spy = sendSpy();

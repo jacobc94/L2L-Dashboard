@@ -19,7 +19,7 @@ export default function App() {
 
   if (mode === 'loading') return <Loading />;
   if (configProblems) return <SetupProblems problems={configProblems} />;
-  if (!auth || route[0] === 'reset') return <Login />;
+  if (!auth || route[0] === 'reset' || route[0] === 'magic') return <Login />;
 
   const isClient = auth.role === 'client';
   const home = isClient ? 'home' : 'dashboard';
