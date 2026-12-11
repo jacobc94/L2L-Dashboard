@@ -213,3 +213,32 @@ export function removeStaff(d: AppState, staffId: string, replacementId?: string
   d.staff = d.staff.filter((x) => x.id !== staffId);
   return null;
 }
+
+/**
+ * Permanently removes a client account, deleting solo engagements and detaching from shared programs.
+ */
+export function removeClientAccount(d: AppState, clientId: string) {
+  const client = d.clients.find((c) => c.id === clientId);
+  const email = client?.email.toLowerCase();
+  d.clients = d.clients.filter((c) => c.id !== clientId);
+
+  const soloIds = new Set(
+    d.engagements
+      .filter((e) => e.clientIds.includes(clientId) && e.clientIds.filter((id) => id !== clientId).length === 0)
+      .map((e) => e.id)
+  );
+  d.engagements = d.engagements.filter((e) => !soloIds.has(e.id));
+  for (const e of d.engagements) {
+    if (e.clientIds.includes(clientId)) e.clientIds = e.clientIds.filter((id) => id !== clientId);
+  }
+  d.preTasks = d.preTasks.filter((t) => !soloIds.has(t.engagementId) && t.clientId !== clientId);
+  d.contracts = d.contracts.filter((c) => !soloIds.has(c.engagementId));
+  d.sessions = d.sessions.filter((s) => !soloIds.has(s.engagementId));
+  d.checkIns = d.checkIns.filter((ci) => !soloIds.has(ci.engagementId) && ci.clientId !== clientId);
+  d.actions = d.actions.filter((a) => !soloIds.has(a.engagementId) && a.clientId !== clientId);
+  d.messages = d.messages.filter((m) => !soloIds.has(m.engagementId));
+  for (const m of d.messages) m.readBy = m.readBy.filter((rid) => rid !== clientId);
+  if (email) {
+    d.outbox = d.outbox.filter((o) => !(o.status === 'queued' && o.toEmail.toLowerCase() === email));
+  }
+}

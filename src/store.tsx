@@ -2,7 +2,7 @@ import React from 'react';
 import { AppState, AuthSession, Client, Role, Staff } from './types';
 import { buildSeed, STATE_VERSION } from './data/seed';
 import { DEFAULT_SETTINGS } from './data/defaults';
-import { autoActivateAll } from './utils/actions';
+import { autoActivateAll, removeClientAccount } from './utils/actions';
 import { diffState, StateChange } from './utils/diff';
 import { setBusinessTimezone } from './utils/dates';
 import { deriveReminders, remindersFor } from './utils/reminders';
@@ -63,6 +63,7 @@ interface StoreValue {
   signOutAccount: (userId: string) => Promise<void>;
   signInAs: (role: Role, id: string) => void;
   signOut: () => void;
+  deleteAccount: (passcode?: string) => Promise<string | null>;
   markTutorialSeen: () => void;
   mutate: (fn: (draft: AppState) => void) => void;
   resetDemo: () => void;
@@ -315,6 +316,28 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
     } else persistDemoAuth(null);
   };
 
+  const deleteAccount: StoreValue['deleteAccount'] = async (passcode) => {
+    if (!auth || auth.role !== 'client') return 'Only client accounts can be deleted here.';
+    if (modeRef.current === 'cloud') {
+      const id = getTabUserId() ?? auth.id;
+      try {
+        await api('auth/delete-account', { body: { passcode } });
+      } catch (e) {
+        return e instanceof ApiError ? e.message : 'Could not reach the server.';
+      }
+      setTabUserId(null);
+      setAuth(null);
+      setState(emptyState());
+      etagRef.current = null;
+      setCloudAccounts((prev) => prev.filter((a) => a.id !== id));
+      detectBackend().then((c) => { if (c?.accounts) setCloudAccounts(c.accounts); }).catch(() => undefined);
+      return null;
+    }
+    mutate((d) => removeClientAccount(d, auth.id));
+    persistDemoAuth(null);
+    return null;
+  };
+
   const markTutorialSeen = React.useCallback(() => {
     setAuth((cur) => {
       if (!cur || cur.tutorialSeen) return cur;
@@ -347,7 +370,7 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
     isAdmin, configProblems, needsBootstrap, canEmail, cloudAccounts,
     signIn, bootstrap, join, resetPasscode, continueAs, signOutAccount,
     signInAs: (role, id) => persistDemoAuth({ role, id }),
-    signOut, markTutorialSeen, mutate,
+    signOut, deleteAccount, markTutorialSeen, mutate,
     resetDemo: () => setState(buildSeed()),
     refresh: () => loadCloud(true),
     syncError, clearSyncError: () => setSyncError(null), saving,

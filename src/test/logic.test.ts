@@ -4,7 +4,7 @@ import { setNow, timezoneLabel, TIMEZONE_OPTIONS, wallClockToInstant } from '../
 import { summarizeHours, unloggedSessions } from '../utils/hours';
 import { openSlots } from '../utils/slots';
 import { buildDigest, deriveReminders, queueDueEmails, queueWeeklyDigests, remindersFor, staffHref } from '../utils/reminders';
-import { bookSession, removeStaff, logSession, maybeActivate, setTaskDone, signContract, submitCheckIn, createEngagementScaffold } from '../utils/actions';
+import { bookSession, removeClientAccount, removeStaff, logSession, maybeActivate, setTaskDone, signContract, submitCheckIn, createEngagementScaffold } from '../utils/actions';
 import { renderContract } from '../utils/contractText';
 import { quickbooksInvoiceRows } from '../utils/quickbooks';
 import { buildIcs } from '../utils/ics';
@@ -190,6 +190,30 @@ describe('removing a coach', () => {
     expect(removeStaff(s, 'st_jennifer')).toBeNull();
     expect(removeStaff(s, 'st_lynne', 'st_jacob')).toBeNull();
     expect(removeStaff(s, 'st_jacob')).toMatch(/last admin/i);
+  });
+});
+
+describe('removeClientAccount', () => {
+  it('deletes a solo client along with their solo engagement and queued mail', () => {
+    s.outbox.push({
+      id: 'em_q', kind: 'custom', toName: 'Maria', toEmail: 'maria@harborview.example',
+      subject: 'Hi', body: 'Test', createdAt: '2026-11-04T10:00:00Z', status: 'queued',
+    });
+    removeClientAccount(s, 'c_maria');
+    expect(s.clients.some((c) => c.id === 'c_maria')).toBe(false);
+    expect(s.engagements.some((e) => e.id === 'e_maria')).toBe(false);
+    expect(s.sessions.some((x) => x.engagementId === 'e_maria')).toBe(false);
+    expect(s.checkIns.some((x) => x.engagementId === 'e_maria')).toBe(false);
+    expect(s.outbox.some((o) => o.id === 'em_q')).toBe(false);
+  });
+
+  it('detaches a client from a team engagement without deleting the engagement', () => {
+    removeClientAccount(s, 'c_priya');
+    expect(s.clients.some((c) => c.id === 'c_priya')).toBe(false);
+    const team = s.engagements.find((e) => e.id === 'e_team')!;
+    expect(team.clientIds).toEqual(['c_tom', 'c_aisha', 'c_luis']);
+    expect(s.checkIns.some((ci) => ci.clientId === 'c_priya')).toBe(false);
+    expect(s.actions.some((a) => a.clientId === 'c_priya')).toBe(false);
   });
 });
 
