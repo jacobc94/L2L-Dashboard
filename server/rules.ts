@@ -4,7 +4,7 @@
 import type { Client, ClientPortal, Engagement, Session, Staff } from '../src/types';
 import { BUILT_IN_PAGES, CHECK_IN_LABELS, SECTION_TYPES } from '../src/utils/portal';
 import { openSlots } from '../src/utils/slots';
-import { getNow } from '../src/utils/dates';
+import { addMinutes, getNow } from '../src/utils/dates';
 import type { Change, DirectoryFile, EngagementFile, SessionUser } from './types';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -187,6 +187,18 @@ function sessionClash(f: EngagementFile, coachId: string, start: string, duratio
   if (!open.some((s) => s.start === start)) fail('That time isn\'t available. Please choose another slot.');
 }
 
+function staffSessionClash(f: EngagementFile, coachId: string, start: string, durationMin: number, ignoreId: string | undefined, ctx: Ctx): void {
+  const end = addMinutes(start, durationMin);
+  const all = [...ctx.otherSessions, ...f.sessions].filter((s) =>
+    s.id !== ignoreId &&
+    s.coachId === coachId &&
+    (s.status === 'scheduled' || s.status === 'requested')
+  );
+  if (all.some((s) => start < addMinutes(s.start, s.durationMin) && s.start < end)) {
+    fail('That time overlaps another appointment. Please choose a different time.');
+  }
+}
+
 function upsertSession(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx) {
   const e = f.engagement;
   if (rec.engagementId !== e.id || !ID_RE.test(String(rec.id))) fail('Invalid session.');
@@ -247,6 +259,9 @@ function upsertSession(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx
   if (!DATETIME_RE.test(next.start)) fail('Bad start time.');
   num(next.durationMin, 'Length', 5, 600);
   if (!ctx.dir.staff.some((s) => s.id === next.coachId)) fail('Unknown coach.');
+  if (next.status === 'scheduled' || next.status === 'requested') {
+    staffSessionClash(f, next.coachId, next.start, next.durationMin, old?.id, ctx);
+  }
   if (next.loggedHours != null) num(next.loggedHours, 'Hours', 0, 24);
   str(next.summary, 'Summary', 5000); str(next.nextFocus, 'Next focus', 3000); str(next.privateNotes, 'Private notes', 10000);
   // Only the client can rate their own session

@@ -154,7 +154,6 @@ export function PasswordInput({ className = '', ...p }: React.InputHTMLAttribute
       />
       <button
         type="button"
-        tabIndex={-1}
         aria-label={show ? 'Hide password' : 'Show password'}
         onClick={() => setShow((s) => !s)}
         className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-1.5 py-1 text-[11px] font-bold uppercase tracking-wide text-brand-500 hover:bg-brand-50 hover:text-brand-800 dark:text-brand-300 dark:hover:bg-brand-800 dark:hover:text-brand-50"

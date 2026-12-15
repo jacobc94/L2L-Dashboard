@@ -43,6 +43,14 @@ describe('hours', () => {
     expect(s.actions.length).toBe(before + 2);
     expect(unloggedSessions(s, '2026-11-04T10:00')).toHaveLength(0);
   });
+  it('compares session end times as wall-clock strings without DST or device-timezone drift', () => {
+    s.sessions.push({
+      id: 's_wall_clock', engagementId: 'e_maria', coachId: 'st_lynne',
+      type: 'Coaching Session', mode: 'Zoom', start: '2026-11-01T23:30',
+      durationMin: 60, status: 'scheduled',
+    });
+    expect(unloggedSessions(s, '2026-11-02T00:31').map((x) => x.id)).toContain('s_wall_clock');
+  });
 });
 
 describe('slots', () => {

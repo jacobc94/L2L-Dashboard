@@ -4,7 +4,7 @@ import { useStore } from '../store';
 import { Engagement, Session, SessionType } from '../types';
 import { logSession } from '../utils/actions';
 import { uid } from '../utils/id';
-import { fmtDateTime } from '../utils/dates';
+import { fmtDateTime, nowIso } from '../utils/dates';
 import { sessionHours } from '../utils/hours';
 
 /** Post-session log: hours delivered, what the client sees, private notes, and new action items. */
@@ -21,7 +21,9 @@ export function LogSessionModal({ engagement, session, onClose }: { engagement: 
   const [type, setType] = React.useState<SessionType>('Coaching Session');
 
   const h = Number(hours);
-  const valid = Number.isFinite(h) && h >= 0 && h <= 10 && (session || when);
+  const currentTime = nowIso();
+  const valid = Number.isFinite(h) && h >= 0 && h <= 10
+    && (session ? session.start < currentTime : Boolean(when) && when <= currentTime);
 
   const save = () => {
     mutate((d) => {

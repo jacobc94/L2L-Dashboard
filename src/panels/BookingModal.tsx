@@ -5,7 +5,7 @@ import { go, useStore } from '../store';
 import { useViewer } from '../hooks';
 import { Engagement, Session, SessionMode, SessionType } from '../types';
 import { openSlots } from '../utils/slots';
-import { DAY_SHORT, fmtDate, fmtHours, fmtTime, parseDate, timezoneLabel } from '../utils/dates';
+import { DAY_SHORT, fmtDate, fmtHours, fmtTime, nowIso, parseDate, timezoneLabel } from '../utils/dates';
 import { summarizeHours } from '../utils/hours';
 import { bookSession, rescheduleSession } from '../utils/actions';
 
@@ -44,9 +44,10 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
   const simple = v.role === 'client';
   const coachFirst = coach?.name.split(' ')[0] ?? 'your coach';
   const lengthLabel = duration >= 60 ? `${fmtHours(duration / 60)} hr` : `${duration} min`;
+  const customTimeInPast = custom && Boolean(customVal) && customVal < nowIso();
 
   const confirm = () => {
-    if (!chosen || !coach) return;
+    if (!chosen || !coach || customTimeInPast) return;
     let msg = '';
     mutate((d) => {
       if (existing) {
@@ -72,7 +73,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
       footer={
         <>
           <Btn variant="ghost" onClick={onClose}>Cancel</Btn>
-          <Btn variant="accent" onClick={confirm} disabled={!chosen || (custom && !customVal)} icon={<CalendarCheck className="h-4 w-4" />}>
+          <Btn variant="accent" onClick={confirm} disabled={!chosen || (custom && (!customVal || customTimeInPast))} icon={<CalendarCheck className="h-4 w-4" />}>
             {existing ? (approval ? 'Request new time' : 'Move session') : approval ? 'Request session' : 'Book session'}
           </Btn>
         </>
@@ -163,7 +164,12 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
             <input type="checkbox" checked={custom} onChange={(e) => { setCustom(e.target.checked); setSlot(''); }} className="h-4 w-4 rounded border-brand-300 accent-brand-700" />
             Enter a custom date & time (outside normal availability)
           </label>
-          {custom && <Input type="datetime-local" className="mt-2 max-w-xs" value={customVal} onChange={(e) => setCustomVal(e.target.value)} />}
+          {custom && (
+            <>
+              <Input type="datetime-local" className="mt-2 max-w-xs" value={customVal} onChange={(e) => setCustomVal(e.target.value)} />
+              {customTimeInPast && <p className="mt-2 text-xs font-semibold text-crimson-600">Choose a future date and time.</p>}
+            </>
+          )}
         </div>
       )}
 

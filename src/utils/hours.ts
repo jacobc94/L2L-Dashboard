@@ -1,5 +1,5 @@
 import { AppState, Engagement, Session } from '../types';
-import { nowIso } from './dates';
+import { addMinutes, nowIso } from './dates';
 
 export interface HoursSummary {
   contracted: number;
@@ -43,9 +43,9 @@ export function summarizeHours(engagement: Engagement, sessions: Session[]): Hou
 export function unloggedSessions(state: AppState, now = nowIso()): Session[] {
   return state.sessions.filter((s) => {
     if (s.status !== 'scheduled') return false;
-    const end = new Date(s.start.replace('T', ' ').replace(/-/g, '/'));
-    end.setMinutes(end.getMinutes() + s.durationMin);
-    const n = new Date(now.replace('T', ' ').replace(/-/g, '/'));
-    return end.getTime() < n.getTime();
+    // Compare business wall-clock strings. This avoids DST and device-timezone
+    // drift that occurs when wall-clock values are parsed as local Date objects.
+    const end = addMinutes(s.start, s.durationMin);
+    return end < now;
   });
 }
