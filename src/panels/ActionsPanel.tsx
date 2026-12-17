@@ -50,7 +50,7 @@ export function ActionsPanel({ engagement }: { engagement: Engagement }) {
           <Btn type="submit" icon={<Plus className="h-4 w-4" />} disabled={!text.trim()}>Add</Btn>
         </form>
       )}
-      {open.length === 0 && done.length === 0 ? <Empty title="No action items" hint="Steps from your sessions will show up here." /> : (
+      {open.length === 0 && done.length === 0 ? <Empty title="No action items" hint={v.isStaff ? 'Action items from sessions will show up here.' : 'Steps from your sessions will show up here.'} /> : (
         <>
           <ul className="divide-y divide-brand-50">{open.map(row)}</ul>
           {done.length > 0 && (

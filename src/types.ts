@@ -183,7 +183,7 @@ export type SessionType =
   | 'Debrief'
   | 'Wrap-up'
   | 'Consultation';
-export type SessionMode = 'Zoom' | 'Phone' | 'On-site';
+export type SessionMode = 'Zoom' | 'Microsoft Teams' | 'Phone' | 'On-site';
 export type SessionStatus = 'requested' | 'scheduled' | 'completed' | 'cancelled' | 'no-show';
 
 export interface Session {

@@ -43,8 +43,16 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
   const approval = v.role === 'client' && state.settings.requireApproval;
   const simple = v.role === 'client';
   const coachFirst = coach?.name.split(' ')[0] ?? 'your coach';
+  const isOwnCoach = Boolean(coach && coach.id === v.id);
   const lengthLabel = duration >= 60 ? `${fmtHours(duration / 60)} hr` : `${duration} min`;
   const customTimeInPast = custom && Boolean(customVal) && customVal < nowIso();
+  const timeHeading = v.role === 'client'
+    ? `Pick a time with ${coachFirst}`
+    : custom
+      ? 'Custom date & time'
+      : isOwnCoach
+        ? 'Your open times'
+        : `${coachFirst}'s open times`;
 
   const confirm = () => {
     if (!chosen || !coach || customTimeInPast) return;
@@ -52,7 +60,9 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
     mutate((d) => {
       if (existing) {
         rescheduleSession(d, existing.id, chosen, v.role, v.id);
-        msg = approval || (existing.status === 'requested' && existing.coachId !== v.id) ? `New time requested. ${coachFirst} will confirm before it's on your calendar.` : 'Session moved.';
+        msg = approval || (existing.status === 'requested' && existing.coachId !== v.id)
+          ? `New time requested. ${coachFirst} will confirm before it's on ${v.role === 'client' ? 'your' : 'the'} calendar.`
+          : 'Session moved.';
       } else {
         bookSession(d, {
           engagementId: engagement.id, coachId: coach.id, type, mode, start: chosen, durationMin: duration,
@@ -100,7 +110,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
             </Field>
             <Field label="Format">
               <Select value={mode} onChange={(e) => setMode(e.target.value as SessionMode)}>
-                <option>Zoom</option><option>Phone</option><option>On-site</option>
+                <option>Zoom</option><option>Microsoft Teams</option><option>Phone</option><option>On-site</option>
               </Select>
             </Field>
           </div>
@@ -113,19 +123,28 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
       {over && (
         <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-800">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          This is longer than the {fmtHours(hours.unbooked)} hours still available in the agreement. Your coach may suggest adding hours.
+          {v.isStaff
+            ? `This exceeds the ${fmtHours(hours.unbooked)} hours still available in the agreement. You can still book it or adjust the agreement hours.`
+            : `This is longer than the ${fmtHours(hours.unbooked)} hours still available in the agreement. Your coach may suggest adding hours.`}
         </p>
       )}
 
       <div className="mt-5 flex items-center justify-between gap-2">
-        <h4 className="font-display text-sm font-bold dark:text-brand-50">Pick a time with {coachFirst}</h4>
+        <h4 className="font-display text-sm font-bold dark:text-brand-50">{timeHeading}</h4>
         <span className="flex items-center gap-1 text-xs text-brand-400 dark:text-brand-300"><Clock className="h-3.5 w-3.5" />All times in {timezoneLabel(state.settings.timezone)}</span>
       </div>
 
       {!custom && (
         days.length === 0 ? (
           <div className="mt-3 rounded-lg bg-brand-50 p-4 text-sm text-brand-600 dark:bg-brand-800/60 dark:text-brand-200">
-            <p>No open times in the next {state.settings.bookingWindowDays} days for a {duration}-minute session. Try a shorter length{v.isStaff ? ', enter a custom time,' : ''} or ask {coachFirst} to open more availability.</p>
+            <p>
+              No open times in the next {state.settings.bookingWindowDays} days for a {duration}-minute session.{' '}
+              {isOwnCoach
+                ? 'Try a shorter length, enter a custom time below, or add more hours under Availability.'
+                : v.isStaff
+                  ? `Try a shorter length, enter a custom time below, or ask ${coachFirst} to open more availability.`
+                  : `Try a shorter length or ask ${coachFirst} to open more availability.`}
+            </p>
             {v.role === 'client' && (
               <Btn className="mt-3" size="sm" variant="accent" icon={<MessageSquare className="h-3.5 w-3.5" />} onClick={() => { onClose(); go('/messages'); }}>
                 Message {coachFirst}

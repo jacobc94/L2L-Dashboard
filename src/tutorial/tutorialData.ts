@@ -145,7 +145,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     summary:
       'Your Home page puts your upcoming coaching session front and center, along with takeaways from your most recent session.',
     highlights: [
-      'Next Session banner: shows the date, time, length, format (Zoom, Phone, or On-site address), and status badge (Confirmed, Coming up soon, or Awaiting confirmation).',
+      'Next Session banner: shows the date, time, length, format (Zoom, Microsoft Teams, Phone, or On-site address), and status badge (Confirmed, Coming up soon, or Awaiting confirmation).',
       'Book a session / Book another session: opens your coach’s real-time calendar slots right from Home without switching pages.',
       'From your last session: whenever your coach logs a completed session, their written Summary and "Your focus" appear right below so you never lose momentum.',
       'To do & reminders: lists everything needing your attention this week in priority order.',
@@ -219,7 +219,7 @@ export const CLIENT_STEPS: TutorialStep[] = [
     summary:
       'Sessions & Hours gives you full control over scheduling with your coach while keeping every calendar invite synchronized.',
     highlights: [
-      'Book button: choose session type (Kickoff, Coaching Session, Check-in Call, Consultation), length, and format (Zoom, Phone, On-site) — click "Change details" in the booking dialog to customize.',
+      'Book button: choose session type (Kickoff, Coaching Session, Check-in Call, Consultation), length, and format (Zoom, Microsoft Teams, Phone, On-site) — click "Change details" in the booking dialog to customize.',
       'Real open slots: you only see times inside your coach’s bookable hours that don’t conflict with any other session, displayed in the practice’s business timezone.',
       'Calendar sync: click "Google Cal" to add a confirmed session to Google Calendar, or ".ics" to download invites for Apple Calendar or Outlook.',
       'Reschedule or Cancel: move an upcoming session to another open slot or cancel with an optional note.',

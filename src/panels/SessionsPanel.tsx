@@ -11,10 +11,11 @@ import { rateSession, setSessionStatus } from '../utils/actions';
 import { BookingModal } from './BookingModal';
 import { LogSessionModal } from './LogSessionModal';
 
-const MODE_ICON = { Zoom: Video, Phone: Phone, 'On-site': Building2 } as const;
+const MODE_ICON = { Zoom: Video, 'Microsoft Teams': Video, Phone: Phone, 'On-site': Building2 } as const;
 
 export function HoursSummaryCard({ engagement }: { engagement: Engagement }) {
   const { state } = useStore();
+  const v = useViewer();
   const h = summarizeHours(engagement, state.sessions);
   return (
     <Card>
@@ -33,7 +34,7 @@ export function HoursSummaryCard({ engagement }: { engagement: Engagement }) {
             <div><div className="font-display text-lg font-extrabold text-brand-500 dark:text-brand-300">{fmtHours(h.scheduled)}</div><div className="text-[11px] text-brand-400 dark:text-brand-300"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand-300 dark:bg-brand-500" />Scheduled</div></div>
             <div><div className="font-display text-lg font-extrabold text-brand-800 dark:text-brand-50">{fmtHours(h.unbooked)}</div><div className="text-[11px] text-brand-400 dark:text-brand-300"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand-100 ring-1 ring-brand-200 dark:bg-brand-800 dark:ring-brand-600" />Still available</div></div>
           </div>
-          <p className="mt-3 text-xs text-brand-500 dark:text-brand-300"><b>Used</b> counts after your coach logs a session. <b>Scheduled</b> is time already on the calendar. <b>Still available</b> is left to book.</p>
+          <p className="mt-3 text-xs text-brand-500 dark:text-brand-300"><b>Used</b> counts after {v.isStaff ? 'a session is logged' : 'your coach logs a session'}. <b>Scheduled</b> is time already on the calendar. <b>Still available</b> is left to book.</p>
         </div>
       </div>
     </Card>
@@ -65,7 +66,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
   const canBook = engagement.status !== 'Completed';
   const bizTz = state.settings.timezone;
   const tzLabel = timezoneLabel(bizTz);
-  const titleFor = (s: Session) => `L2L ${s.type} with ${coach?.name.split(' ')[0] ?? 'coach'}`;
+  const titleFor = (s: Session) => `L2L ${s.type} with ${v.isStaff ? dir.label(engagement) : coach?.name.split(' ')[0] ?? 'coach'}`;
 
   const addToCal = (list: Session[]) => downloadFile('l2l-sessions.ics', buildIcs(list, titleFor), 'text/calendar');
 
@@ -82,7 +83,15 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
       <Card data-tour="sessions-upcoming">
         <CardHeader
           title="Upcoming"
-          subtitle={coach ? `With ${coach.name} · All times in ${tzLabel}` : `All times in ${tzLabel}`}
+          subtitle={
+            v.isStaff
+              ? coach && coach.id !== v.id
+                ? `Coach: ${coach.name} · All times in ${tzLabel}`
+                : `All times in ${tzLabel}`
+              : coach
+                ? `With ${coach.name} · All times in ${tzLabel}`
+                : `All times in ${tzLabel}`
+          }
           icon={<CalendarPlus className="h-5 w-5" />}
           action={
             <div className="flex flex-wrap gap-2">
@@ -93,7 +102,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
           }
         />
         {upcoming.length === 0 ? (
-          <Empty title="Nothing on the calendar" hint={canBook ? 'Book your next session while there are open times.' : 'This program is complete.'} />
+          <Empty title="Nothing on the calendar" hint={canBook ? (v.isStaff ? 'Use Book above to schedule the next session.' : 'Book your next session while there are open times.') : 'This program is complete.'} />
         ) : (
           <ul className="divide-y divide-brand-50 dark:divide-brand-800">
             {upcoming.map((s) => {
@@ -144,7 +153,7 @@ export function SessionsPanel({ engagement }: { engagement: Engagement }) {
       <Card data-tour="sessions-history">
         <CardHeader title="Session history" subtitle="Summaries and next-step focus from each session" icon={<MessageSquareQuote className="h-5 w-5" />} />
         {past.length === 0 ? (
-          <Empty title="No sessions yet" hint="After each session your coach will post hours, a summary and your next focus here." />
+          <Empty title="No sessions yet" hint={v.isStaff ? 'Completed sessions, logged hours, summaries, and private notes appear here.' : 'After each session your coach will post hours, a summary and your next focus here.'} />
         ) : (
           <ul className="divide-y divide-brand-50 dark:divide-brand-800">
             {past.map((s) => (

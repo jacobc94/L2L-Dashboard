@@ -58,7 +58,7 @@ const ENG_STATUS = ['Pre-program', 'Active', 'Paused', 'Completed'];
 const PHASES = ['Identify', 'Assess & Plan', 'Connect', 'Evolve'];
 const SESSION_TYPES = ['Kickoff', 'Coaching Session', 'Check-in Call', 'Team Session', 'Debrief', 'Wrap-up', 'Consultation'];
 const CLIENT_SESSION_TYPES = ['Kickoff', 'Coaching Session', 'Check-in Call', 'Consultation'];
-const MODES = ['Zoom', 'Phone', 'On-site'];
+const MODES = ['Zoom', 'Microsoft Teams', 'Phone', 'On-site'];
 const SESSION_STATUS = ['requested', 'scheduled', 'completed', 'cancelled', 'no-show'];
 
 function checkEngagementShape(e: Record<string, unknown>, ctx: Ctx): Engagement {

@@ -3,7 +3,7 @@ import { CalendarCheck, ChevronLeft, ChevronRight, Clock, Plus, X } from 'lucide
 import { Badge, Btn, Card, CardHeader, Empty, Field, Input, PageHeader, Segmented, Select, cx } from '../components/ui';
 import { go, useStore } from '../store';
 import { isStaffCoach, useDirectory, useMyEngagements, useViewer } from '../hooks';
-import { AvailabilityBlock, Session, Staff } from '../types';
+import { Session, Staff } from '../types';
 import { DAY_NAMES, DAY_SHORT, addDays, fmtDate, fmtDateTime, fmtTime, nowIso, parseDate, parseDateTime, todayIso, weekStart } from '../utils/dates';
 import { setSessionStatus } from '../utils/actions';
 
@@ -139,15 +139,32 @@ export function SchedulePage() {
   );
 }
 
+type DayChoice = 'all' | 'weekdays' | `${number}`;
+
+const MAX_AVAILABILITY_BLOCKS = 30;
+
 function AvailabilityEditor({ staffList, initialId }: { staffList: Staff[]; initialId: string }) {
   const { mutate } = useStore();
   const [who, setWho] = React.useState(staffList.find((s) => s.id === initialId)?.id ?? staffList[0]?.id);
-  const [draft, setDraft] = React.useState<AvailabilityBlock>({ day: 2, start: '09:00', end: '12:00' });
+  const [dayChoice, setDayChoice] = React.useState<DayChoice>('2');
+  const [start, setStart] = React.useState('09:00');
+  const [end, setEnd] = React.useState('12:00');
   const person = staffList.find((s) => s.id === who) ?? staffList[0];
   if (!person) return null;
   const blocks = [...person.availability].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
-  const valid = draft.end > draft.start;
+  const targetDays = dayChoice === 'all' ? [0, 1, 2, 3, 4, 5, 6] : dayChoice === 'weekdays' ? [1, 2, 3, 4, 5] : [Number(dayChoice)];
+  const toAdd = targetDays.filter((day) => !person.availability.some((x) => x.day === day && x.start === start && x.end === end));
+  const overLimit = person.availability.length + toAdd.length > MAX_AVAILABILITY_BLOCKS;
+  const valid = end > start && toAdd.length > 0 && !overLimit;
   const update = (fn: (s: Staff) => void) => mutate((d) => { const t = d.staff.find((x) => x.id === person.id); if (t) fn(t); });
+  const addWindows = () => update((s) => {
+    for (const day of targetDays) {
+      if (s.availability.length >= MAX_AVAILABILITY_BLOCKS) break;
+      if (!s.availability.some((x) => x.day === day && x.start === start && x.end === end)) {
+        s.availability.push({ day, start, end });
+      }
+    }
+  });
   return (
     <Card data-tour="schedule-availability" className="mt-6">
       <CardHeader title="Booking availability" subtitle="Clients can only book inside these windows (minus anything already on the calendar)." icon={<Clock className="h-5 w-5" />}
@@ -164,11 +181,21 @@ function AvailabilityEditor({ staffList, initialId }: { staffList: Staff[]; init
           </ul>
         )}
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Day"><Select value={draft.day} onChange={(e) => setDraft({ ...draft, day: Number(e.target.value) })}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}</Select></Field>
-          <Field label="From"><Input type="time" value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} /></Field>
-          <Field label="To"><Input type="time" value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} /></Field>
-          <Btn variant="secondary" disabled={!valid} icon={<Plus className="h-4 w-4" />} onClick={() => update((s) => { s.availability.push({ ...draft }); })}>Add window</Btn>
-          {!valid && <span className="pb-2 text-xs text-crimson-600">End must be after start.</span>}
+          <Field label="Day">
+            <Select value={dayChoice} onChange={(e) => setDayChoice(e.target.value as DayChoice)}>
+              <option value="all">All days</option>
+              <option value="weekdays">Weekdays (Mon–Fri)</option>
+              {DAY_NAMES.map((d, i) => <option key={d} value={String(i)}>{d}</option>)}
+            </Select>
+          </Field>
+          <Field label="From"><Input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+          <Field label="To"><Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
+          <Btn variant="secondary" disabled={!valid} icon={<Plus className="h-4 w-4" />} onClick={addWindows}>
+            {targetDays.length > 1 ? 'Add windows' : 'Add window'}
+          </Btn>
+          {end <= start && <span className="pb-2 text-xs text-crimson-600">End must be after start.</span>}
+          {end > start && overLimit && <span className="pb-2 text-xs text-crimson-600">At most {MAX_AVAILABILITY_BLOCKS} availability windows per coach.</span>}
+          {end > start && !overLimit && toAdd.length === 0 && <span className="pb-2 text-xs text-brand-400">Already added.</span>}
         </div>
       </div>
     </Card>

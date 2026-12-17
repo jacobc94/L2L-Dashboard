@@ -15,10 +15,11 @@ export const PHASES: Array<{ id: Phase; blurb: string }> = [
 
 export function PhaseTracker({ engagement, editable = false }: { engagement: Engagement; editable?: boolean }) {
   const { mutate } = useStore();
+  const v = useViewer();
   const idx = PHASES.findIndex((p) => p.id === engagement.phase);
   return (
     <Card data-tour="phase-tracker">
-      <CardHeader title="Your journey" subtitle="The L2L Link 2 Leadership framework" icon={<Target className="h-5 w-5" />} />
+      <CardHeader title={v.isStaff ? 'Program journey' : 'Your journey'} subtitle="The L2L Link 2 Leadership framework" icon={<Target className="h-5 w-5" />} />
       <ol className="grid gap-3 p-5 sm:grid-cols-4">
         {PHASES.map((p, i) => {
           const state = i < idx ? 'done' : i === idx ? 'now' : 'next';

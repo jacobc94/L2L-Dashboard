@@ -30,7 +30,7 @@ function useClientCtx() {
   return e;
 }
 
-const MODE_ICON = { Zoom: Video, Phone: Phone, 'On-site': Building2 } as const;
+const MODE_ICON = { Zoom: Video, 'Microsoft Teams': Video, Phone: Phone, 'On-site': Building2 } as const;
 
 export function ClientHome() {
   const { state, myReminders } = useStore();
