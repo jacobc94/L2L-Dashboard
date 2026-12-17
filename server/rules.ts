@@ -354,7 +354,7 @@ function upsertAction(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx)
 function upsertMessage(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx) {
   const e = f.engagement;
   if (rec.engagementId !== e.id || !ID_RE.test(String(rec.id))) fail('Invalid message.');
-  if (!(isParticipant(ctx, e) || canManage(ctx, e))) fail('You don\'t have access to this conversation.');
+  if (!(isParticipant(ctx, e) || e.coachId === ctx.user.id)) fail('Only this program\'s participants and assigned coach have access to this conversation.');
   const i = f.messages.findIndex((m) => m.id === rec.id);
   const old = f.messages[i];
   const next = clone(rec) as unknown as NonNullable<typeof old>;

@@ -17,10 +17,15 @@ const noSecrets = <T extends { accessCode?: string }>(p: T): T => {
   return rest as T;
 };
 
+const myStaffMessages = (full: AppState, staffId: string) => {
+  const coachedIds = new Set(full.engagements.filter((e) => e.coachId === staffId).map((e) => e.id));
+  return full.messages.filter((m) => coachedIds.has(m.engagementId) && (m.fromRole === 'client' || m.fromId === staffId));
+};
+
 export function sliceFor(raw: AppState, user: SessionUser): AppState {
   // Defence in depth: a demo-only passcode field must never reach a browser even if one slipped into stored data
   const full: AppState = { ...raw, staff: raw.staff.map(noSecrets), clients: raw.clients.map(noSecrets) };
-  if (user.role === 'admin') return full;
+  if (user.role === 'admin') return { ...full, messages: myStaffMessages(full, user.id) };
 
   if (user.role === 'coach') {
     const mine = full.engagements.filter((e) => e.coachId === user.id);
@@ -33,7 +38,7 @@ export function sliceFor(raw: AppState, user: SessionUser): AppState {
       clients: full.clients.map((c) => mine.some((e) => e.clientIds.includes(c.id)) ? c : { ...c, portal: undefined }),
       engagements: mine,
       preTasks: inMine(full.preTasks), contracts: inMine(full.contracts), sessions: inMine(full.sessions),
-      checkIns: inMine(full.checkIns), actions: inMine(full.actions), messages: inMine(full.messages),
+      checkIns: inMine(full.checkIns), actions: inMine(full.actions), messages: myStaffMessages(full, user.id),
       outbox: full.outbox.filter((o) => myEmails.has(o.toEmail.toLowerCase())),
     };
   }

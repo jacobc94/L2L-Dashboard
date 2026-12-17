@@ -1239,4 +1239,24 @@ describe('assessment report files', () => {
     expect((await lynne.state()).engagements.some((e) => e.id === 'e_david')).toBe(false);
     expect((await lynne.edit((d) => { d.clients = d.clients.filter((c) => c.id !== 'c_david'); })).status).toBe(200);
   });
+
+  it('hides other coaches\' and admins\' messages from staff accounts and blocks posting in another coach\'s thread', async () => {
+    const lynne = await as(ADMIN);
+    const jen = await as(COACH);
+
+    // Jennifer (coach of e_team) sends a message to her team
+    expect((await jen.edit((d) => act.sendMessage(d, { engagementId: 'e_team', fromRole: 'coach', fromId: 'st_jennifer', fromName: 'Jennifer Jacobson', text: 'Coach-only note to team' }))).status).toBe(200);
+
+    // Admin (Lynne) does not see e_team messages in her state and cannot post into e_team
+    const lynneState = await lynne.state();
+    expect(lynneState.messages.some((m) => m.engagementId === 'e_team')).toBe(false);
+    expect((await lynne.call('mutate', {
+      body: { changes: [{ c: 'messages', op: 'upsert', record: { id: 'm_admin_intrude', engagementId: 'e_team', fromRole: 'admin', fromId: 'st_lynne', fromName: 'Lynne Powers', text: 'hi', at: '2026-11-05T10:00', readBy: ['st_lynne'] } }] },
+    })).status).toBe(403);
+
+    // If e_team is reassigned to Lynne, she still does not see Jennifer's prior messages to the client
+    expect((await lynne.edit((d) => { d.engagements.find((e) => e.id === 'e_team')!.coachId = 'st_lynne'; })).status).toBe(200);
+    const afterReassign = await lynne.state();
+    expect(afterReassign.messages.some((m) => m.engagementId === 'e_team' && m.fromId === 'st_jennifer')).toBe(false);
+  });
 });

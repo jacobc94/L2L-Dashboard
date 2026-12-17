@@ -155,7 +155,10 @@ export function EngagementWorkspace({ id, tab }: { id: string; tab?: string }) {
   const active = (['overview', 'program', 'contract', 'sessions', 'checkins', 'actions', 'messages'].includes(tab ?? '') ? tab : 'overview') as Tab;
   if (!e) return <><PageHeader title="Program not found" /><Card><Empty title="You don't have access to this program, or it no longer exists." action={<Btn onClick={() => go('/engagements')}>Back to programs</Btn>} /></Card></>;
 
-  const unread = state.messages.filter((m) => m.engagementId === e.id && !m.readBy.includes(v.id)).length;
+  const isAssignedCoach = e.coachId === v.id;
+  const unread = isAssignedCoach
+    ? state.messages.filter((m) => m.engagementId === e.id && (m.fromRole === 'client' || m.fromId === v.id) && !m.readBy.includes(v.id)).length
+    : 0;
   const awaiting = state.checkIns.filter((c) => c.engagementId === e.id && !c.coachResponse).length;
   const coach = dir.staff(e.coachId);
   const set = (fn: (x: Engagement) => void) => mutate((d) => { const t = d.engagements.find((y) => y.id === e.id); if (t) fn(t); });
@@ -192,7 +195,7 @@ export function EngagementWorkspace({ id, tab }: { id: string; tab?: string }) {
               { id: 'sessions', label: 'Sessions & hours' },
               { id: 'checkins', label: 'Check-ins', badge: awaiting },
               { id: 'actions', label: 'Actions' },
-              { id: 'messages', label: 'Messages', badge: unread },
+              ...(isAssignedCoach ? [{ id: 'messages' as Tab, label: 'Messages', badge: unread }] : []),
             ]}
           />
         </div>
@@ -204,7 +207,7 @@ export function EngagementWorkspace({ id, tab }: { id: string; tab?: string }) {
             <CloseoutPanel engagement={e} />
             <PhaseTracker engagement={e} editable />
             <GoalsPanel engagement={e} />
-            <WeeklyUpdateComposer engagement={e} />
+            {isAssignedCoach && <WeeklyUpdateComposer engagement={e} />}
           </div>
           <div className="space-y-5">
             <Card>
@@ -273,7 +276,13 @@ export function EngagementWorkspace({ id, tab }: { id: string; tab?: string }) {
       {active === 'sessions' && <SessionsPanel engagement={e} />}
       {active === 'checkins' && <CheckInsPanel engagement={e} />}
       {active === 'actions' && <ActionsPanel engagement={e} />}
-      {active === 'messages' && <MessagesPanel engagement={e} />}
+      {active === 'messages' && (
+        isAssignedCoach ? (
+          <MessagesPanel engagement={e} />
+        ) : (
+          <Card><Empty title="Private conversation" hint="Messages are only visible to this program's assigned coach and client." /></Card>
+        )
+      )}
       {removingClient && <RemoveParticipantModal engagement={e} client={removingClient} onClose={() => setRemovingClient(null)} />}
     </>
   );

@@ -18,7 +18,12 @@ export function useNav(): NavGroup[] {
   const v = useViewer();
   const engs = useMyEngagements();
   const ids = new Set(engs.map((e) => e.id));
-  const unreadMsgs = state.messages.filter((m) => ids.has(m.engagementId) && !m.readBy.includes(v.id)).length;
+  const coachedIds = new Set(engs.filter((e) => e.coachId === v.id).map((e) => e.id));
+  const unreadMsgs = state.messages.filter((m) =>
+    v.role === 'client'
+      ? ids.has(m.engagementId) && !m.readBy.includes(v.id)
+      : coachedIds.has(m.engagementId) && (m.fromRole === 'client' || m.fromId === v.id) && !m.readBy.includes(v.id)
+  ).length;
   const i = 'h-[18px] w-[18px]';
   if (v.role === 'client') {
     const pages = state.clients.find((c) => c.id === v.id)?.portal?.pages ?? [];

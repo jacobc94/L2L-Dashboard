@@ -42,8 +42,9 @@ export function StaffMessages({ selected }: { selected?: string }) {
   const { state } = useStore();
   const v = useViewer();
   const dir = useDirectory();
-  const engs = useMyEngagements().filter((e) => e.status !== 'Completed' || state.messages.some((m) => m.engagementId === e.id));
-  const last = (id: string) => state.messages.filter((m) => m.engagementId === id).sort((a, b) => b.at.localeCompare(a.at))[0];
+  const isVisibleMsg = (m: (typeof state.messages)[number]) => m.fromRole === 'client' || m.fromId === v.id;
+  const engs = useMyEngagements().filter((e) => e.coachId === v.id && (e.status !== 'Completed' || state.messages.some((m) => m.engagementId === e.id && isVisibleMsg(m))));
+  const last = (id: string) => state.messages.filter((m) => m.engagementId === id && isVisibleMsg(m)).sort((a, b) => b.at.localeCompare(a.at))[0];
   const rows = [...engs].sort((a, b) => (last(b.id)?.at ?? '').localeCompare(last(a.id)?.at ?? ''));
   const [sel, setSel] = React.useState(selected ?? rows[0]?.id);
   const cur = engs.find((e) => e.id === sel);
@@ -56,7 +57,7 @@ export function StaffMessages({ selected }: { selected?: string }) {
             <ul className="divide-y divide-brand-50 dark:divide-brand-800">
               {rows.map((e) => {
                 const m = last(e.id);
-                const unread = state.messages.filter((x) => x.engagementId === e.id && !x.readBy.includes(v.id)).length;
+                const unread = state.messages.filter((x) => x.engagementId === e.id && isVisibleMsg(x) && !x.readBy.includes(v.id)).length;
                 return (
                   <li key={e.id}><button onClick={() => setSel(e.id)} className={cx('flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-brand-50 dark:hover:bg-brand-800/60', sel === e.id && 'bg-brand-50 dark:bg-brand-800/80')}>
                     <Avatar name={dir.label(e)} size={34} />

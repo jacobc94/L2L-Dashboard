@@ -12,7 +12,9 @@ export function MessagesPanel({ engagement, height = 'max-h-[460px]' }: { engage
   const v = useViewer();
   const [text, setText] = React.useState('');
   const endRef = React.useRef<HTMLDivElement>(null);
-  const thread = state.messages.filter((m) => m.engagementId === engagement.id).sort((a, b) => a.at.localeCompare(b.at));
+  const thread = state.messages
+    .filter((m) => m.engagementId === engagement.id && (v.role === 'client' || m.fromRole === 'client' || m.fromId === v.id))
+    .sort((a, b) => a.at.localeCompare(b.at));
   const unreadIds = thread.filter((m) => !m.readBy.includes(v.id)).map((m) => m.id);
   const unreadKey = `${engagement.id}:${unreadIds.join(',')}`;
   const attemptedReadRef = React.useRef('');
@@ -33,7 +35,7 @@ export function MessagesPanel({ engagement, height = 'max-h-[460px]' }: { engage
 
   return (
     <Card data-tour="messages-panel">
-      <CardHeader title="Messages" subtitle={engagement.clientIds.length > 1 ? (v.role === 'client' ? 'Shared thread with your team and coach' : 'Shared thread with the whole team') : v.role === 'client' ? 'Private thread with your coach' : 'Thread with the client — visible to this program\'s coach and admins'} icon={<MessageSquare className="h-5 w-5" />} />
+      <CardHeader title="Messages" subtitle={engagement.clientIds.length > 1 ? (v.role === 'client' ? 'Shared thread with your team and coach' : 'Shared thread with the whole team') : v.role === 'client' ? 'Private thread with your coach' : 'Private thread between you and the client'} icon={<MessageSquare className="h-5 w-5" />} />
       <div className={cx('space-y-3 overflow-y-auto p-5', height)} aria-live="polite">
         {thread.length === 0 ? <Empty title="No messages yet" hint="Send a note — quick questions are welcome here." /> : thread.map((m) => {
           const mine = m.fromId === v.id;
