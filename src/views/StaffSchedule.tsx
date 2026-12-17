@@ -20,7 +20,12 @@ export function SchedulePage() {
   const engs = useMyEngagements();
   const ids = new Set(engs.map((e) => e.id));
   const coaches = state.staff.filter((s) => isStaffCoach(s) || state.engagements.some((e) => e.coachId === s.id));
-  const bookableStaff = v.isAdmin ? state.staff.filter(isStaffCoach) : state.staff.filter((s) => s.id === v.id);
+  const bookableStaff = v.isAdmin
+    ? (() => {
+        const coaching = state.staff.filter((s) => isStaffCoach(s) || state.engagements.some((e) => e.coachId === s.id));
+        return coaching.length > 0 ? coaching : state.staff;
+      })()
+    : state.staff.filter((s) => s.id === v.id);
   const [coachFilter, setCoachFilter] = React.useState<string>(v.isAdmin ? 'all' : v.id);
   const [view, setView] = React.useState<'week' | 'agenda'>(typeof window !== 'undefined' && window.innerWidth < 768 ? 'agenda' : 'week');
   const [wk, setWk] = React.useState(weekStart(todayIso()));
@@ -163,6 +168,7 @@ function AvailabilityEditor({ staffList, initialId }: { staffList: Staff[]; init
   const valid = end > start && toAdd.length > 0 && !overLimit;
   const update = (fn: (s: Staff) => void) => mutate((d) => { const t = d.staff.find((x) => x.id === person.id); if (t) fn(t); });
   const addWindows = () => update((s) => {
+    if (s.role === 'admin' && s.isCoach === undefined) s.isCoach = true;
     for (const day of targetDays) {
       if (s.availability.length >= MAX_AVAILABILITY_BLOCKS) break;
       if (!s.availability.some((x) => x.day === day && x.start === start && x.end === end)) {
@@ -170,20 +176,32 @@ function AvailabilityEditor({ staffList, initialId }: { staffList: Staff[]; init
       }
     }
   });
+  const removeWindow = (b: { day: number; start: string; end: string }) => update((s) => {
+    if (s.role === 'admin' && s.isCoach === undefined) s.isCoach = true;
+    const idx = s.availability.findIndex((x) => x.day === b.day && x.start === b.start && x.end === b.end);
+    if (idx >= 0) s.availability.splice(idx, 1);
+  });
+  const clearAll = () => update((s) => {
+    if (s.role === 'admin' && s.isCoach === undefined) s.isCoach = true;
+    s.availability = [];
+  });
   return (
     <Card data-tour="schedule-availability" className="mt-6">
       <CardHeader title="Booking availability" subtitle="Clients can only book inside these windows (minus anything already on the calendar)." icon={<Clock className="h-5 w-5" />}
         action={staffList.length > 1 && <Select className="w-auto" aria-label="Staff member" value={person.id} onChange={(e) => setWho(e.target.value)}>{staffList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>} />
       <div className="p-5">
         {blocks.length === 0 ? <p className="mb-4 text-sm text-brand-500">No availability set — clients can't self-book with {person.name.split(' ')[0]} yet.</p> : (
-          <ul className="mb-4 flex flex-wrap gap-2">
-            {blocks.map((b, i) => (
-              <li key={i} className="inline-flex items-center gap-2 rounded-full bg-brand-50 py-1 pl-3 pr-1.5 text-sm ring-1 ring-inset ring-brand-100 dark:bg-brand-800 dark:ring-brand-700">
-                <b>{DAY_NAMES[b.day]}</b> {fmtTime(`2000-01-01T${b.start}`)}–{fmtTime(`2000-01-01T${b.end}`)}
-                <button aria-label={`Remove ${DAY_NAMES[b.day]} ${b.start}`} onClick={() => update((s) => { const idx = s.availability.findIndex((x) => x.day === b.day && x.start === b.start && x.end === b.end); if (idx >= 0) s.availability.splice(idx, 1); })} className="rounded-full p-1 text-brand-400 hover:bg-white hover:text-crimson-600 dark:text-brand-300 dark:hover:bg-brand-900 dark:hover:text-crimson-400"><X className="h-3.5 w-3.5" /></button>
-              </li>
-            ))}
-          </ul>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <ul className="flex flex-wrap gap-2">
+              {blocks.map((b, i) => (
+                <li key={i} className="inline-flex items-center gap-2 rounded-full bg-brand-50 py-1 pl-3 pr-1.5 text-sm ring-1 ring-inset ring-brand-100 dark:bg-brand-800 dark:ring-brand-700">
+                  <b>{DAY_NAMES[b.day]}</b> {fmtTime(`2000-01-01T${b.start}`)}–{fmtTime(`2000-01-01T${b.end}`)}
+                  <button aria-label={`Remove ${DAY_NAMES[b.day]} ${b.start}`} onClick={() => removeWindow(b)} className="rounded-full p-1 text-brand-400 hover:bg-white hover:text-crimson-600 dark:text-brand-300 dark:hover:bg-brand-900 dark:hover:text-crimson-400"><X className="h-3.5 w-3.5" /></button>
+                </li>
+              ))}
+            </ul>
+            {blocks.length > 1 && <Btn size="sm" variant="ghost" onClick={clearAll}>Clear all</Btn>}
+          </div>
         )}
         <div className="flex flex-wrap items-end gap-3">
           <Field label="Day">
