@@ -142,7 +142,8 @@ export async function deleteFile(request: Request, env: Env, user: SessionUser, 
   if (!canManage(user, f)) throw new HttpError(403, 'Only the coach on this program or an admin can remove reports.');
   const hit = ID_RE.test(fileId) ? findFile(f, fileId) : null;
   if (!hit) throw new HttpError(404, 'That report was already removed.');
-  await updateTask(b, engagementId, hit.task.id, (t) => {
+  await updateTask(b, engagementId, hit.task.id, (t, current) => {
+    if (!canManage(user, current)) throw new HttpError(403, 'Only the coach on this program or an admin can remove reports.');
     t.files = (t.files ?? []).filter((x) => x.id !== fileId);
     if (!t.files.length) delete t.files;
   });
