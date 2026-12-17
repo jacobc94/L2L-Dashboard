@@ -24,8 +24,8 @@ export function ClientPageLayout({ pageId }: { pageId: string }) {
           <React.Fragment key={section.id}>
             {section.type === 'original' ? original[pageId] : section.type === 'text' ? (
               <Card className="p-5">
-                {section.heading && <h2 className="font-display text-lg font-bold">{section.heading}</h2>}
-                <p className="whitespace-pre-wrap text-sm text-brand-700">{section.text}</p>
+                {section.heading && <h2 className="font-display text-lg font-bold dark:text-brand-50">{section.heading}</h2>}
+                {section.text && <p className={`whitespace-pre-wrap text-sm leading-relaxed text-brand-700 dark:text-brand-200${section.heading ? ' mt-2' : ''}`}>{section.text}</p>}
               </Card>
             ) : original[section.type]}
           </React.Fragment>

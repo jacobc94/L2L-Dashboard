@@ -1213,4 +1213,30 @@ describe('assessment report files', () => {
     expect(storedReports()).toEqual([`files/e_team/${shared}.pdf`]);
     expect((await (await as(MARIA)).call(`files/e_david/${davids}`)).status).toBe(404);
   });
+
+  it('lets an admin delete a program (removing its reports and freeing its client), while blocking coaches', async () => {
+    const lynne = await as(ADMIN);
+    const jen = await as(COACH);
+    const task = await taskOf(lynne, 'e_david', (t) => t.kind === 'assessment' && t.assignee === 'client');
+    await upload(lynne, 'e_david', task.id);
+    expect(storedReports().length).toBe(1);
+
+    // Coach cannot delete a program
+    expect((await jen.call('mutate', { body: { changes: [{ c: 'engagements', op: 'delete', id: 'e_team' }] } })).status).toBe(403);
+
+    // Admin deletes e_david; its PDF reports are deleted too and David can now be removed
+    const del = await lynne.edit((d) => {
+      d.engagements = d.engagements.filter((x) => x.id !== 'e_david');
+      d.preTasks = d.preTasks.filter((x) => x.engagementId !== 'e_david');
+      d.contracts = d.contracts.filter((x) => x.engagementId !== 'e_david');
+      d.sessions = d.sessions.filter((x) => x.engagementId !== 'e_david');
+      d.checkIns = d.checkIns.filter((x) => x.engagementId !== 'e_david');
+      d.actions = d.actions.filter((x) => x.engagementId !== 'e_david');
+      d.messages = d.messages.filter((x) => x.engagementId !== 'e_david');
+    });
+    expect(del.status).toBe(200);
+    expect(storedReports()).toEqual([]);
+    expect((await lynne.state()).engagements.some((e) => e.id === 'e_david')).toBe(false);
+    expect((await lynne.edit((d) => { d.clients = d.clients.filter((c) => c.id !== 'c_david'); })).status).toBe(200);
+  });
 });

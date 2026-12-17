@@ -1,9 +1,9 @@
 import React from 'react';
-import { ArrowLeft, Briefcase, Download, Pause, Play, Plus, Search, Send, CheckCheck, Users } from 'lucide-react';
+import { ArrowLeft, Briefcase, Download, Pause, Play, Plus, Search, Send, CheckCheck, Trash2, UserMinus, Users } from 'lucide-react';
 import { Avatar, Badge, Btn, Card, CardHeader, Empty, Field, HoursBar, Input, Modal, PageHeader, Select, Tabs, Textarea, cx } from '../components/ui';
 import { go, useStore } from '../store';
 import { STATUS_LABEL, STATUS_TONE, isStaffCoach, useDirectory, useMyEngagements, useViewer } from '../hooks';
-import { Engagement, EngagementType } from '../types';
+import { Client, Engagement, EngagementType } from '../types';
 import { summarizeHours } from '../utils/hours';
 import { addDays, fmtDate, fmtDateTime, fmtHours, nowIso, parseDate, toIsoDate, todayIso } from '../utils/dates';
 import { createEngagementScaffold, completeEngagement, sendWeeklyUpdate } from '../utils/actions';
@@ -160,6 +160,11 @@ export function EngagementWorkspace({ id, tab }: { id: string; tab?: string }) {
   const coach = dir.staff(e.coachId);
   const set = (fn: (x: Engagement) => void) => mutate((d) => { const t = d.engagements.find((y) => y.id === e.id); if (t) fn(t); });
   const contract = state.contracts.find((c) => c.engagementId === e.id && c.status !== 'void');
+  const [removingClient, setRemovingClient] = React.useState<Client | null>(null);
+  const [addingClientId, setAddingClientId] = React.useState('');
+  const addableClients = v.isAdmin && e.type !== 'Executive Coaching'
+    ? state.clients.filter((c) => c.orgId === e.orgId && !e.clientIds.includes(c.id))
+    : [];
 
   return (
     <>
@@ -206,9 +211,46 @@ export function EngagementWorkspace({ id, tab }: { id: string; tab?: string }) {
               <CardHeader title="Participants" icon={<Users className="h-5 w-5" />} />
               <ul className="divide-y divide-brand-50">
                 {dir.clientsOf(e).map((c, i) => (
-                  <li key={c.id} className="flex items-center gap-3 px-5 py-3"><Avatar name={c.name} size={32} /><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{c.name}{i === 0 && e.clientIds.length > 1 && <span className="ml-1.5 text-[10px] font-bold uppercase text-crimson-600">Primary</span>}</p><p className="truncate text-xs text-brand-500">{c.title}</p></div><a className="text-xs font-bold text-crimson-700 hover:underline" href={`mailto:${c.email}`}>Email</a></li>
+                  <li key={c.id} className="flex items-center gap-3 px-5 py-3">
+                    <Avatar name={c.name} size={32} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold">{c.name}{i === 0 && e.clientIds.length > 1 && <span className="ml-1.5 text-[10px] font-bold uppercase text-crimson-600">Primary</span>}</p>
+                      <p className="truncate text-xs text-brand-500">{c.title}</p>
+                    </div>
+                    <a className="text-xs font-bold text-crimson-700 hover:underline" href={`mailto:${c.email}`}>Email</a>
+                    {v.isAdmin && (
+                      <button
+                        type="button"
+                        aria-label={`Remove ${c.name} from program`}
+                        title={`Remove ${c.name} from this program`}
+                        onClick={() => setRemovingClient(c)}
+                        className="rounded p-1 text-brand-300 hover:bg-crimson-50 hover:text-crimson-600 dark:hover:bg-crimson-950/50 dark:hover:text-crimson-400"
+                      >
+                        <UserMinus className="h-4 w-4" />
+                      </button>
+                    )}
+                  </li>
                 ))}
               </ul>
+              {addableClients.length > 0 && (
+                <div className="flex gap-2 border-t border-brand-50 p-3 dark:border-brand-800">
+                  <Select value={addingClientId} onChange={(ev) => setAddingClientId(ev.target.value)} aria-label="Add participant">
+                    <option value="">Add participant…</option>
+                    {addableClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </Select>
+                  <Btn
+                    size="sm"
+                    variant="secondary"
+                    disabled={!addingClientId}
+                    icon={<Plus className="h-3.5 w-3.5" />}
+                    onClick={() => {
+                      const cid = addingClientId;
+                      set((x) => { if (!x.clientIds.includes(cid)) x.clientIds.push(cid); });
+                      setAddingClientId('');
+                    }}
+                  >Add</Btn>
+                </div>
+              )}
             </Card>
             <Card className="space-y-4 p-5">
               <Field label="Coach">
@@ -232,6 +274,7 @@ export function EngagementWorkspace({ id, tab }: { id: string; tab?: string }) {
       {active === 'checkins' && <CheckInsPanel engagement={e} />}
       {active === 'actions' && <ActionsPanel engagement={e} />}
       {active === 'messages' && <MessagesPanel engagement={e} />}
+      {removingClient && <RemoveParticipantModal engagement={e} client={removingClient} onClose={() => setRemovingClient(null)} />}
     </>
   );
 }
@@ -257,5 +300,105 @@ function WeeklyUpdateComposer({ engagement }: { engagement: Engagement }) {
         <div className="flex items-center gap-3"><Btn type="submit" variant="accent" disabled={!text.trim()} icon={<Send className="h-4 w-4" />}>Send update</Btn>{sent && <span role="status" className="text-sm font-semibold text-emerald-700">Sent — see Reminders & Email to deliver it.</span>}</div>
       </form>
     </Card>
+  );
+}
+
+function RemoveParticipantModal({ engagement, client, onClose }: { engagement: Engagement; client: Client; onClose: () => void }) {
+  const { state, mutate } = useStore();
+  const dir = useDirectory();
+  const isOnly = engagement.clientIds.length <= 1;
+  const isPrimary = engagement.clientIds[0] === client.id && !isOnly;
+  const nextPrimary = isPrimary ? dir.client(engagement.clientIds[1]) : undefined;
+  const replacements = state.clients.filter((c) => c.orgId === engagement.orgId && c.id !== client.id);
+  const [replacementId, setReplacementId] = React.useState(replacements[0]?.id ?? '');
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+
+  const removeFromTeam = () => {
+    mutate((d) => {
+      const t = d.engagements.find((x) => x.id === engagement.id);
+      if (!t) return;
+      t.clientIds = t.clientIds.filter((id) => id !== client.id);
+    });
+    onClose();
+  };
+
+  const replaceClient = () => {
+    const next = state.clients.find((c) => c.id === replacementId);
+    if (!next) return;
+    mutate((d) => {
+      const t = d.engagements.find((x) => x.id === engagement.id);
+      if (!t) return;
+      t.clientIds = [next.id];
+      if (t.type === 'Executive Coaching') t.title = `Executive Coaching — ${next.name}`;
+    });
+    onClose();
+  };
+
+  const deleteProgram = () => {
+    mutate((d) => {
+      d.engagements = d.engagements.filter((x) => x.id !== engagement.id);
+      d.preTasks = d.preTasks.filter((x) => x.engagementId !== engagement.id);
+      d.contracts = d.contracts.filter((x) => x.engagementId !== engagement.id);
+      d.sessions = d.sessions.filter((x) => x.engagementId !== engagement.id);
+      d.checkIns = d.checkIns.filter((x) => x.engagementId !== engagement.id);
+      d.actions = d.actions.filter((x) => x.engagementId !== engagement.id);
+      d.messages = d.messages.filter((x) => x.engagementId !== engagement.id);
+    });
+    onClose();
+    go('/engagements');
+  };
+
+  if (!isOnly) {
+    return (
+      <Modal
+        title={`Remove ${client.name}?`}
+        onClose={onClose}
+        footer={<><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="danger" icon={<UserMinus className="h-4 w-4" />} onClick={removeFromTeam}>Remove from program</Btn></>}
+      >
+        <div className="space-y-3 text-sm text-brand-600 dark:text-brand-200">
+          <p>{client.name} will lose access to this program, and any private assessment reports attached for them will be deleted.</p>
+          {nextPrimary && <p><b>{nextPrimary.name}</b> will become the primary contact and agreement signer.</p>}
+        </div>
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal
+      title={`Remove ${client.name} from program`}
+      onClose={onClose}
+      footer={
+        <>
+          <Btn variant="ghost" onClick={onClose}>Cancel</Btn>
+          {replacements.length > 0 && (
+            <Btn variant="accent" disabled={!replacementId} onClick={replaceClient}>Replace client</Btn>
+          )}
+        </>
+      }
+    >
+      <div className="space-y-4 text-sm text-brand-600 dark:text-brand-200">
+        <p><b>{client.name}</b> is the only participant on this program. Programs need at least one participant, so you can either replace them with someone else from this organization or delete the program.</p>
+
+        {replacements.length > 0 && (
+          <Field label="Replace with">
+            <Select value={replacementId} onChange={(e) => setReplacementId(e.target.value)}>
+              {replacements.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </Field>
+        )}
+
+        <div className="rounded-xl border border-crimson-200 bg-crimson-50/60 p-4 dark:border-crimson-900 dark:bg-crimson-950/40">
+          <p className="font-bold text-crimson-800 dark:text-crimson-200">Or delete this program</p>
+          <p className="mt-1 text-xs text-crimson-700 dark:text-crimson-300">Permanently deletes this program, its sessions, checklist, agreement, messages, and any attached reports. {client.name}'s account stays intact and can then be deleted in People if needed.</p>
+          <div className="mt-3">
+            {confirmDelete ? (
+              <Btn size="sm" variant="danger" icon={<Trash2 className="h-3.5 w-3.5" />} onClick={deleteProgram}>Yes, delete program</Btn>
+            ) : (
+              <Btn size="sm" variant="danger" icon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => setConfirmDelete(true)}>Delete program…</Btn>
+            )}
+          </div>
+        </div>
+      </div>
+    </Modal>
   );
 }

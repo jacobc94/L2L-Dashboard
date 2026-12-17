@@ -79,6 +79,7 @@ export async function applyChanges(env: Env, user: SessionUser, rawChanges: unkn
     for (const [id, chs] of byEngagement) {
       const res = applyEngagementChanges(current.get(id) ?? null, chs, base(sessionsExcept(id), dir2));
       if (res) next.set(id, res);
+      else next.delete(id);
     }
     if (dirResult?.removals.length) {
       for (const f of next.values()) if (dirResult.removals.includes(f.engagement.coachId)) throw new RuleError('Reassign that person\'s clients before removing them.');
@@ -119,7 +120,14 @@ async function writeEngagement(b: R2Bucket, id: string, chs: Change[], ctxFor: (
   for (let attempt = 0; attempt < 5; attempt++) {
     const cur = await readJson<EngagementFile | null>(b, key, null);
     const out = applyEngagementChanges(cur.data, chs, ctxFor(dir));
-    if (!out) throw new HttpError(404, 'That engagement doesn\'t exist.');
+    if (!out) {
+      if (cur.data) {
+        const allFiles = cur.data.preTasks.flatMap((t) => (t.files ?? []).map((f) => f.id));
+        await deleteReportFiles(b, id, allFiles);
+        await b.delete(key);
+      }
+      return;
+    }
     if (await writeJson(b, key, out, cur.etag)) {
       // Reports dropped by this change (for example, a person taken off the program) are deleted from storage too
       await deleteReportFiles(b, id, droppedFileIds(cur.data, out));

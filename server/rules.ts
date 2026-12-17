@@ -384,7 +384,10 @@ export function applyEngagementChanges(file: EngagementFile | null, changes: Cha
   let f = file ? clone(file) : null;
   for (const ch of changes) {
     if (ch.c === 'engagements') {
-      if (ch.op === 'delete') fail('Engagements can\'t be deleted.');
+      if (ch.op === 'delete') {
+        if (!isAdmin(ctx)) fail('Only an admin can delete a program.');
+        return null;
+      }
       f = upsertEngagement(f, ch.record ?? fail('Missing record.'), ctx);
       continue;
     }
