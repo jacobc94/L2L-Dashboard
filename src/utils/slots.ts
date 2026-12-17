@@ -36,6 +36,7 @@ export function openSlots(
     (s) => s.coachId === coach.id && (s.status === 'scheduled' || s.status === 'requested')
   );
   const out: Slot[] = [];
+  const seen = new Set<string>();
   const startDay = toIsoDate(from);
   for (let i = 0; i <= settings.bookingWindowDays; i++) {
     const day = addDays(startDay, i);
@@ -43,13 +44,15 @@ export function openSlots(
     for (const block of coach.availability.filter((b) => b.day === dow)) {
       for (let t = toMin(block.start); t + durationMin <= toMin(block.end); t += 30) {
         const start = `${day}T${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+        if (seen.has(start)) continue;
         if (hoursUntil(start, from) < settings.minNoticeHours) continue;
         if (busy.some((s) => overlaps(start, durationMin, s.start, s.durationMin))) continue;
+        seen.add(start);
         out.push({ start, coachId: coach.id });
       }
     }
   }
-  return out;
+  return out.sort((a, b) => a.start.localeCompare(b.start));
 }
 
 export const slotDayKey = (slot: Slot) => slot.start.slice(0, 10);

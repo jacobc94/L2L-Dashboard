@@ -94,7 +94,7 @@ export const MAX_REPORT_BYTES = 10 * 1024 * 1024;
 /** Uploads a PDF to an assessment step. Returns an error message, or null on success. */
 export async function uploadReport(engagementId: string, taskId: string, file: File): Promise<string | null> {
   if (file.size > MAX_REPORT_BYTES) return 'That file is larger than 10 MB.';
-  if (file.type && file.type !== 'application/pdf') return 'Only PDF files can be attached.';
+  if (file.type && file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) return 'Only PDF files can be attached.';
   const qs = new URLSearchParams({ engagementId, taskId, name: file.name });
   try {
     const res = await fetch(`/api/files/upload?${qs}`, {

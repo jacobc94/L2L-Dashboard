@@ -1,7 +1,7 @@
 import React from 'react';
 import { Btn, Field, Input, Modal, Select, Textarea } from '../components/ui';
 import { useStore } from '../store';
-import { Engagement, Session, SessionType } from '../types';
+import { Engagement, Session, SessionMode, SessionType } from '../types';
 import { logSession } from '../utils/actions';
 import { uid } from '../utils/id';
 import { fmtDateTime, nowIso } from '../utils/dates';
@@ -19,18 +19,20 @@ export function LogSessionModal({ engagement, session, onClose }: { engagement: 
   // Only used when logging a session that was never on the calendar
   const [when, setWhen] = React.useState('');
   const [type, setType] = React.useState<SessionType>('Coaching Session');
+  const [mode, setMode] = React.useState<SessionMode>('Zoom');
 
   const h = Number(hours);
   const currentTime = nowIso();
+  const whenInFuture = !session && Boolean(when) && when > currentTime;
   const valid = Number.isFinite(h) && h >= 0 && h <= 10
-    && (session ? session.start < currentTime : Boolean(when) && when <= currentTime);
+    && (session ? session.start < currentTime : Boolean(when) && !whenInFuture);
 
   const save = () => {
     mutate((d) => {
       let id = session?.id;
       if (!id) {
         id = uid('s');
-        d.sessions.push({ id, engagementId: engagement.id, coachId: engagement.coachId, type, mode: 'Zoom', start: when, durationMin: Math.round(h * 60) || 60, status: 'completed' });
+        d.sessions.push({ id, engagementId: engagement.id, coachId: engagement.coachId, type, mode, start: when, durationMin: Math.round(h * 60) || 60, status: 'completed' });
       }
       logSession(d, id, { hours: h, summary, nextFocus, privateNotes: priv, status: outcome, actions: actions.split('\n') });
     });
@@ -47,10 +49,15 @@ export function LogSessionModal({ engagement, session, onClose }: { engagement: 
       <div className="grid gap-4 sm:grid-cols-3">
         {!session && (
           <>
-            <Field label="Date & time"><Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
+            <Field label="Date & time" hint={whenInFuture ? 'Choose a past date and time.' : undefined}><Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
             <Field label="Type">
               <Select value={type} onChange={(e) => setType(e.target.value as SessionType)}>
                 {['Kickoff', 'Coaching Session', 'Check-in Call', 'Team Session', 'Debrief', 'Wrap-up', 'Consultation'].map((t) => <option key={t}>{t}</option>)}
+              </Select>
+            </Field>
+            <Field label="Format">
+              <Select value={mode} onChange={(e) => setMode(e.target.value as SessionMode)}>
+                <option>Zoom</option><option>Microsoft Teams</option><option>Phone</option><option>On-site</option>
               </Select>
             </Field>
           </>

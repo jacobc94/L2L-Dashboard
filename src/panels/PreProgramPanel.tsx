@@ -76,7 +76,13 @@ export function PreProgramPanel({ engagement }: { engagement: Engagement }) {
                   {t.kind === 'assessment' && <TaskReports engagement={engagement} task={t} />}
                 </div>
                 {v.isStaff && (
-                  <button aria-label={`Delete ${t.title}`} className="rounded p-1 text-brand-300 hover:bg-crimson-50 hover:text-crimson-600" onClick={() => mutate((d) => { d.preTasks = d.preTasks.filter((x) => x.id !== t.id); })}>
+                  <button
+                    aria-label={`Delete ${t.title}`}
+                    disabled={Boolean(t.files?.length)}
+                    title={t.files?.length ? 'Remove the attached reports before deleting this step.' : undefined}
+                    className={cx('rounded p-1 text-brand-300', t.files?.length ? 'cursor-not-allowed opacity-40' : 'hover:bg-crimson-50 hover:text-crimson-600')}
+                    onClick={() => mutate((d) => { d.preTasks = d.preTasks.filter((x) => x.id !== t.id); })}
+                  >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}
@@ -108,12 +114,15 @@ export function TaskReports({ engagement, task }: { engagement: Engagement; task
     e.target.value = '';
     if (!picked.length) return;
     setBusy(true); setError(null);
-    for (const f of picked) {
-      const err = await uploadReport(engagement.id, task.id, f);
-      if (err) { setError(`${f.name}: ${err}`); break; }
+    try {
+      for (const f of picked) {
+        const err = await uploadReport(engagement.id, task.id, f);
+        if (err) { setError(`${f.name}: ${err}`); break; }
+      }
+      await refresh();
+    } finally {
+      setBusy(false);
     }
-    await refresh();
-    setBusy(false);
   };
 
   return (
@@ -132,7 +141,13 @@ export function TaskReports({ engagement, task }: { engagement: Engagement; task
               {v.isStaff && (
                 <button aria-label={`Remove ${f.name}`} className="rounded p-1 text-brand-300 hover:bg-crimson-50 hover:text-crimson-600" disabled={busy} onClick={async () => {
                   if (!window.confirm(`Remove "${f.name}"? The client will no longer be able to open it.`)) return;
-                  setBusy(true); setError(await deleteReport(engagement.id, f.id)); await refresh(); setBusy(false);
+                  setBusy(true);
+                  try {
+                    setError(await deleteReport(engagement.id, f.id));
+                    await refresh();
+                  } finally {
+                    setBusy(false);
+                  }
                 }}><X className="h-4 w-4" /></button>
               )}
             </li>

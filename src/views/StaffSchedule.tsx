@@ -31,7 +31,7 @@ export function SchedulePage() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(wk, i));
   const shaded = coachFilter !== 'all' ? state.staff.find((s) => s.id === coachFilter) : undefined;
   const agenda = sessions.filter((s) => s.start >= now.slice(0, 10)).sort((a, b) => a.start.localeCompare(b.start));
-  const label = (s: Session) => { const e = state.engagements.find((x) => x.id === s.engagementId)!; return dir.label(e); };
+  const label = (s: Session) => { const e = state.engagements.find((x) => x.id === s.engagementId); return e ? dir.label(e) : s.type; };
 
   return (
     <>
@@ -90,11 +90,16 @@ export function SchedulePage() {
               {days.map((d) => {
                 const dow = parseDate(d).getDay();
                 return (
-                  <div key={d} className="relative border-l border-brand-100 dark:border-brand-800">
+                  <div key={d} className="relative overflow-hidden border-l border-brand-100 dark:border-brand-800">
                     {Array.from({ length: END_H - START_H }, (_, i) => <div key={i} className="absolute inset-x-0 border-t border-brand-50 dark:border-brand-800/60" style={{ top: i * ROW }} />)}
-                    {shaded?.availability.filter((b) => b.day === dow).map((b, i) => (
-                      <div key={i} className="absolute inset-x-0 bg-emerald-50/70 dark:bg-emerald-950/35" title="Available for booking" style={{ top: ((minutes(b.start) - START_H * 60) / 60) * ROW, height: ((minutes(b.end) - minutes(b.start)) / 60) * ROW }} />
-                    ))}
+                    {shaded?.availability.filter((b) => b.day === dow).map((b, i) => {
+                      const sMin = Math.max(minutes(b.start), START_H * 60);
+                      const eMin = Math.min(minutes(b.end), END_H * 60);
+                      if (eMin <= sMin) return null;
+                      return (
+                        <div key={i} className="absolute inset-x-0 bg-emerald-50/70 dark:bg-emerald-950/35" title="Available for booking" style={{ top: ((sMin - START_H * 60) / 60) * ROW, height: ((eMin - sMin) / 60) * ROW }} />
+                      );
+                    })}
                     {sessions.filter((s) => s.start.slice(0, 10) === d).map((s) => {
                       const top = ((parseDateTime(s.start).getHours() * 60 + parseDateTime(s.start).getMinutes() - START_H * 60) / 60) * ROW;
                       const height = Math.max(24, (s.durationMin / 60) * ROW - 2);

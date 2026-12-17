@@ -5,7 +5,7 @@ import { go, useStore } from '../store';
 import { useViewer } from '../hooks';
 import { Engagement, Session, SessionMode, SessionType } from '../types';
 import { openSlots } from '../utils/slots';
-import { DAY_SHORT, fmtDate, fmtHours, fmtTime, nowIso, parseDate, timezoneLabel } from '../utils/dates';
+import { DAY_SHORT, addMinutes, fmtDate, fmtHours, fmtTime, nowIso, parseDate, timezoneLabel } from '../utils/dates';
 import { summarizeHours } from '../utils/hours';
 import { bookSession, rescheduleSession } from '../utils/actions';
 
@@ -46,6 +46,10 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
   const isOwnCoach = Boolean(coach && coach.id === v.id);
   const lengthLabel = duration >= 60 ? `${fmtHours(duration / 60)} hr` : `${duration} min`;
   const customTimeInPast = custom && Boolean(customVal) && customVal < nowIso();
+  const customTimeOverlaps = custom && Boolean(customVal) && Boolean(coach) && others.some((s) =>
+    s.coachId === coach!.id && (s.status === 'scheduled' || s.status === 'requested')
+    && customVal < addMinutes(s.start, s.durationMin) && s.start < addMinutes(customVal, duration)
+  );
   const timeHeading = v.role === 'client'
     ? `Pick a time with ${coachFirst}`
     : custom
@@ -55,7 +59,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
         : `${coachFirst}'s open times`;
 
   const confirm = () => {
-    if (!chosen || !coach || customTimeInPast) return;
+    if (!chosen || !coach || customTimeInPast || customTimeOverlaps) return;
     let msg = '';
     mutate((d) => {
       if (existing) {
@@ -83,7 +87,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
       footer={
         <>
           <Btn variant="ghost" onClick={onClose}>Cancel</Btn>
-          <Btn variant="accent" onClick={confirm} disabled={!chosen || (custom && (!customVal || customTimeInPast))} icon={<CalendarCheck className="h-4 w-4" />}>
+          <Btn variant="accent" onClick={confirm} disabled={!chosen || (custom && (!customVal || customTimeInPast || customTimeOverlaps))} icon={<CalendarCheck className="h-4 w-4" />}>
             {existing ? (approval ? 'Request new time' : 'Move session') : approval ? 'Request session' : 'Book session'}
           </Btn>
         </>
@@ -187,6 +191,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
             <>
               <Input type="datetime-local" className="mt-2 max-w-xs" value={customVal} onChange={(e) => setCustomVal(e.target.value)} />
               {customTimeInPast && <p className="mt-2 text-xs font-semibold text-crimson-600">Choose a future date and time.</p>}
+              {!customTimeInPast && customTimeOverlaps && <p className="mt-2 text-xs font-semibold text-crimson-600">That time overlaps another appointment.</p>}
             </>
           )}
         </div>
