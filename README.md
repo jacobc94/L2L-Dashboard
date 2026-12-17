@@ -38,6 +38,11 @@ You said you'll create the bucket — here's everything else.
    and fill in `APP_URL` (your portal's public HTTPS URL) in `wrangler.toml`, then redeploy. Self-service reset emails
    require this configured URL; they do not use the incoming request's host. `MAIL_FROM` is set to
    `notifications@mail.l2lconsultingteam.com`; the sending domain must be verified in Resend.
+   **Preview deployments** (any branch other than production) are configured separately. They use their own bucket,
+   `l2l-coaching-preview` (create it once in R2), so previews never touch live client data, and they never send email.
+   Secrets are set per environment too: Cloudflare dashboard → Workers & Pages → `l2l-dashboard` → Settings →
+   Variables and Secrets → switch to **Preview** → add `SESSION_SECRET` (a different random value from production) and a
+   `BOOTSTRAP_KEY`, then redeploy the preview. The first preview load shows *First-time setup* for that empty bucket.
 4. **Create the first admin:** open the site — it shows *First-time setup*. Enter the `BOOTSTRAP_KEY`, your name, email and a passcode.
    That form disappears for good once an admin exists; you can delete `BOOTSTRAP_KEY` afterward.
 5. **Add people:** *Clients & Orgs* → add organizations and clients; *L2L Team* → add coaches/admins. Press **Invite** on a person to
