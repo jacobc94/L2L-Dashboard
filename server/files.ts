@@ -88,7 +88,11 @@ export async function uploadFile(request: Request, env: Env, user: SessionUser):
   const key = fileKey(engagementId, file.id);
   await b.put(key, bytes, { httpMetadata: { contentType: 'application/pdf' } });
   try {
-    await updateTask(b, engagementId, taskId, (t) => {
+    await updateTask(b, engagementId, taskId, (t, current) => {
+      if (!canManage(user, current)) throw new HttpError(403, 'Only the coach on this program or an admin can attach reports.');
+      if (t.kind !== task.kind || t.assignee !== task.assignee || (t.clientId ?? '') !== (task.clientId ?? '')) {
+        throw new HttpError(409, 'This step changed while the report was uploading. Please try again.');
+      }
       if ((t.files?.length ?? 0) >= MAX_FILES_PER_STEP) throw new HttpError(400, `A step can hold up to ${MAX_FILES_PER_STEP} reports. Remove one first.`);
       t.files = [...(t.files ?? []), file];
     });
