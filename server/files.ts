@@ -23,7 +23,7 @@ export function cleanFileName(raw: string | null): string {
   name = name.replace(/[\u0000-\u001f\u007f"<>|*?:]/g, '').replace(/\s+/g, ' ').trim();
   if (!name || name === '.pdf') name = 'report.pdf';
   if (!/\.pdf$/i.test(name)) name += '.pdf';
-  if (name.length > 120) name = name.slice(0, 116) + '.pdf';
+  if (name.length > 120) name = name.slice(0, 116).replace(/[\uD800-\uDBFF]$/, '') + '.pdf';
   return name;
 }
 
