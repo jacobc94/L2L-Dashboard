@@ -20,3 +20,16 @@ MAIL_FROM = "L2L Consulting Team <notifications@mail.l2lconsultingteam.com>"
 #   BOOTSTRAP_KEY   one-time key for creating the first admin
 #   RESEND_API_KEY  from resend.com (only if you want server-sent email)
 #   CRON_SECRET     shared with the cron worker in /cron-worker
+
+# ── Preview deployments (every non-production branch) ──
+# Previews get their own empty bucket so branch builds never read or change live client data.
+# Create the bucket once: Cloudflare dashboard → R2 → Create bucket → "l2l-coaching-preview".
+# Cloudflare requires every binding and [vars] to be repeated here once any of them is overridden.
+[[env.preview.r2_buckets]]
+binding = "L2L_BUCKET"
+bucket_name = "l2l-coaching-preview"
+
+[env.preview.vars]
+# Left blank on purpose: previews never send email, and sign-in links / password resets are switched off there.
+APP_URL = ""
+MAIL_FROM = ""
