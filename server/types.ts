@@ -4,13 +4,14 @@ import type { AppState, OutboxEmail, Role } from '../src/types';
 export interface R2Body {
   etag: string;
   text(): Promise<string>;
+  arrayBuffer(): Promise<ArrayBuffer>;
 }
 export interface R2Bucket {
   get(key: string): Promise<R2Body | null>;
   /** Returns null when an `onlyIf` precondition fails */
   put(
     key: string,
-    value: string,
+    value: string | ArrayBuffer | Uint8Array,
     options?: { onlyIf?: { etagMatches?: string; etagDoesNotMatch?: string }; httpMetadata?: { contentType?: string } }
   ): Promise<R2Body | null>;
   delete(key: string): Promise<void>;

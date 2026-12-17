@@ -61,3 +61,36 @@ describe('client page rendering', () => {
     expect(html).toContain('Confirm password');
   });
 });
+
+describe('assessment reports on getting-started steps', () => {
+  const withReport = () => {
+    const state = buildSeed('2026-11-04');
+    const t = state.preTasks.find((x) => x.engagementId === 'e_david' && x.kind === 'assessment' && x.assignee === 'client')!;
+    t.files = [{ id: 'f_1', name: 'LPI Self Report.pdf', size: 245_760, uploadedAt: '2026-11-03T09:00:00Z', uploadedByName: 'Lynne Powers' }];
+    return state;
+  };
+  it('shows the client their report and hides staff controls', async () => {
+    const { PreProgramPanel } = await import('../panels/PreProgramPanel');
+    const state = withReport();
+    const html = renderToStaticMarkup(
+      <StoreProvider initial={state} initialAuth={{ role: 'client', id: 'c_david' }}>
+        <PreProgramPanel engagement={state.engagements.find((e) => e.id === 'e_david')!} />
+      </StoreProvider>,
+    );
+    expect(html).toContain('LPI Self Report.pdf');
+    expect(html).toContain('240 KB');
+    expect(html).not.toContain('Attach');
+    expect(html).not.toContain('Remove LPI Self Report.pdf');
+  });
+  it('tells staff in the demo that attaching works in the live portal', async () => {
+    const { PreProgramPanel } = await import('../panels/PreProgramPanel');
+    const state = withReport();
+    const html = renderToStaticMarkup(
+      <StoreProvider initial={state} initialAuth={{ role: 'admin', id: 'st_lynne' }}>
+        <PreProgramPanel engagement={state.engagements.find((e) => e.id === 'e_david')!} />
+      </StoreProvider>,
+    );
+    expect(html).toContain('Remove LPI Self Report.pdf');
+    expect(html).toContain('Attaching reports works in the live portal');
+  });
+});

@@ -77,6 +77,10 @@ in 20 minutes and starts the same session; the request response never reveals wh
 - **Pre-program**: creating an engagement scaffolds a checklist and a draft agreement. When the agreement is signed, every step is done and the start date arrives, the server moves it to *Active*.
 - **Hours**: only sessions the coach *logs* count as delivered; booked time is shown separately; a no-show counts only if hours are entered.
 - **Scheduling**: coaches set weekly availability; clients can only book real open slots (checked again on the server, across all of that coach's engagements). Bookings are *requests* until confirmed (configurable). `.ics` / Google Calendar per session.
+- **Assessment reports**: on any *assessment* step, the coach or an admin can attach PDF reports (DiSC, Five Behaviors, LPI 360; up to 10 MB each, 10 per step).
+  The PDFs sit privately in R2 under `files/<engagement>/<file>.pdf` and are only served through `/api/files/…`, which checks the same rule as the step itself:
+  a per-person step's report is visible only to that person, a whole-team step's to the whole team, and never to other clients or other coaches.
+  A step with reports can't be deleted until they're removed. Uploads need the live portal; the demo shows existing ones only.
 - **Reminders** are derived from live data, so they clear themselves. *Scan* queues the due ones as emails once each; the weekly digest goes out on the weekday you choose in Settings.
 - **Business timezone** (Settings): every session time means that zone, whatever device or server is looking at it.
 - **Client pages**: admins can use *Client pages* to create client-specific pages, reorder text and existing functional
@@ -91,7 +95,7 @@ in 20 minutes and starts the same session; the request response never reveals wh
 - **R2 is object storage, not a database.** Each engagement is one JSON file, so two people editing *different* records at once both succeed,
   but a heavy multi-user workload or hundreds of engagements would be better on D1. Fine for a coaching practice's scale; it re-reads all
   engagements on each poll (every 30s while a tab is open and visible).
-- **R2 has no point-in-time restore.** Use *Settings → Download full backup* on a schedule.
+- **R2 has no point-in-time restore.** Use *Settings → Download full backup* on a schedule. The backup lists attached reports but does not contain the PDFs themselves; they stay in the bucket under `files/`.
 - **Passcode reset and sign-in link emails** require Resend and the configured public `APP_URL`. Reset links expire after one
   hour and sign-in links after 20 minutes; both can be used once, and the sign-in page does not disclose whether an email
   belongs to an account.
