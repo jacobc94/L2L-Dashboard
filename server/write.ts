@@ -4,6 +4,8 @@ import { db, bucketOf, listEngagementIds, readJson, writeJson } from './db';
 import { removeUser, syncUser } from './auth';
 import { Ctx, RuleError, applyDirectoryChanges, applyEngagementChanges, applyOutboxChanges, ID_RE } from './rules';
 import { Change, Collection, DirectoryFile, EngagementFile, Env, HttpError, R2Bucket, SessionUser } from './types';
+import { fileKey } from './files';
+import { droppedFileIds } from './reports';
 
 const ENGAGEMENT_COLLECTIONS: Collection[] = ['engagements', 'preTasks', 'contracts', 'sessions', 'checkIns', 'actions', 'messages'];
 const DIRECTORY_COLLECTIONS: Collection[] = ['staff', 'orgs', 'clients', 'resources', 'settings'];
@@ -118,9 +120,17 @@ async function writeEngagement(b: R2Bucket, id: string, chs: Change[], ctxFor: (
     const cur = await readJson<EngagementFile | null>(b, key, null);
     const out = applyEngagementChanges(cur.data, chs, ctxFor(dir));
     if (!out) throw new HttpError(404, 'That engagement doesn\'t exist.');
-    if (await writeJson(b, key, out, cur.etag)) return;
+    if (await writeJson(b, key, out, cur.etag)) {
+      // Reports dropped by this change (for example, a person taken off the program) are deleted from storage too
+      await deleteReportFiles(b, id, droppedFileIds(cur.data, out));
+      return;
+    }
   }
   throw new HttpError(409, 'Someone else changed this at the same time. Please try again.');
+}
+
+export async function deleteReportFiles(b: R2Bucket, engagementId: string, fileIds: string[]) {
+  for (const fid of fileIds) await b.delete(fileKey(engagementId, fid));
 }
 
 /** Addresses this user may queue emails to. */

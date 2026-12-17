@@ -81,6 +81,8 @@ in 20 minutes and starts the same session; the request response never reveals wh
   The PDFs sit privately in R2 under `files/<engagement>/<file>.pdf` and are only served through `/api/files/…`, which checks the same rule as the step itself:
   a per-person step's report is visible only to that person, a whole-team step's to the whole team, and never to other clients or other coaches.
   A step with reports can't be deleted until they're removed. Uploads need the live portal; the demo shows existing ones only.
+  When a client deletes their account, or an admin takes them off a program, their own reports are deleted for good (on Executive Coaching that
+  includes whole-program steps, since they're the only participant). Whole-team reports on a team program stay for the rest of the team.
 - **Reminders** are derived from live data, so they clear themselves. *Scan* queues the due ones as emails once each; the weekly digest goes out on the weekday you choose in Settings.
 - **Business timezone** (Settings): every session time means that zone, whatever device or server is looking at it.
 - **Client pages**: admins can use *Client pages* to create client-specific pages, reorder text and existing functional

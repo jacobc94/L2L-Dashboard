@@ -6,6 +6,7 @@ import { BUILT_IN_PAGES, CHECK_IN_LABELS, SECTION_TYPES } from '../src/utils/por
 import { openSlots } from '../src/utils/slots';
 import { addMinutes, getNow } from '../src/utils/dates';
 import type { Change, DirectoryFile, EngagementFile, SessionUser } from './types';
+import { stripReportsFor } from './reports';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -111,6 +112,8 @@ function upsertEngagement(f: EngagementFile | null, rec: Record<string, unknown>
     for (const k of ['coachId', 'clientIds', 'orgId', 'type'] as const) if (!same(old[k], next[k])) fail('Only an admin can change the coach, participants, organization or program type.');
   }
   if (!same(old.closeout, next.closeout)) fail('Program feedback can only be submitted by the client.');
+  // Someone taken off the program loses their private reports, so they never pass to whoever replaces them.
+  for (const gone of old.clientIds.filter((id) => !next.clientIds.includes(id))) stripReportsFor(f, gone);
   f.engagement = next;
   return f;
 }
