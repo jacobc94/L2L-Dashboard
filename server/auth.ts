@@ -4,6 +4,8 @@ import { db, bucketOf, listEngagementIds, readJson, update } from './db';
 import { b64url, hashSecret, inviteCode, normalizeCode, randomBytes, sha256, signToken, timingSafeEqual, verifySecret, verifyToken } from './crypto';
 import { assertSameOriginWrite, clientIp, json, readBody } from './http';
 import { mailConfigured, sendMail } from './mail';
+import { fileKey } from './files';
+import { stripReportsFor } from './reports';
 import { EngagementFile, Env, HttpError, R2Bucket, SessionUser, UserCred } from './types';
 
 export const COOKIE = 'l2l_session';
@@ -577,8 +579,12 @@ export async function deleteAccount(request: Request, env: Env, actor: SessionUs
     const key = db.engagementKey(id);
     const cur = (await readJson<EngagementFile | null>(b, key, null)).data;
     if (!cur || !cur.engagement.clientIds.includes(actor.id)) continue;
+    let dropped: string[] = [];
     await update<EngagementFile | null, void>(b, key, () => null, (f) => {
+      dropped = [];
       if (!f || !f.engagement.clientIds.includes(actor.id)) return;
+      // Their assessment reports go with the account (only the JSON entries here; the PDFs are deleted after the write)
+      dropped = stripReportsFor(f, actor.id);
       const remaining = f.engagement.clientIds.filter((cid) => cid !== actor.id);
       // Authoritative check under compare-and-swap: refuse empty team/cohort rosters.
       if (f.engagement.type !== 'Executive Coaching' && remaining.length === 0) {
@@ -596,6 +602,7 @@ export async function deleteAccount(request: Request, env: Env, actor: SessionUs
       f.actions = f.actions.filter((a) => a.clientId !== actor.id);
       for (const m of f.messages) m.readBy = m.readBy.filter((rid) => rid !== actor.id);
     });
+    for (const fid of dropped) await b.delete(fileKey(id, fid));
   }
 
   const emails = new Set<string>([me.email.toLowerCase()]);

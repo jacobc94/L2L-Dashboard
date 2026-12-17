@@ -6,6 +6,7 @@ import { BUILT_IN_PAGES, CHECK_IN_LABELS, SECTION_TYPES } from '../src/utils/por
 import { openSlots } from '../src/utils/slots';
 import { addMinutes, getNow } from '../src/utils/dates';
 import type { Change, DirectoryFile, EngagementFile, SessionUser } from './types';
+import { stripReportsFor } from './reports';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -111,6 +112,8 @@ function upsertEngagement(f: EngagementFile | null, rec: Record<string, unknown>
     for (const k of ['coachId', 'clientIds', 'orgId', 'type'] as const) if (!same(old[k], next[k])) fail('Only an admin can change the coach, participants, organization or program type.');
   }
   if (!same(old.closeout, next.closeout)) fail('Program feedback can only be submitted by the client.');
+  // Someone taken off the program loses their private reports, so they never pass to whoever replaces them.
+  for (const gone of old.clientIds.filter((id) => !next.clientIds.includes(id))) stripReportsFor(f, gone);
   f.engagement = next;
   return f;
 }
@@ -136,6 +139,10 @@ function upsertTask(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx) {
   if (rec.clientId && !e.clientIds.includes(String(rec.clientId))) fail('That person isn\'t in this engagement.');
   if (rec.link && !/^https?:\/\//i.test(String(rec.link))) fail('Links must start with http:// or https://');
   const rec2 = clone(rec) as unknown as typeof old;
+  // Report files are server-owned: only the upload/delete endpoints may change them
+  if (old?.files?.length) rec2.files = old.files; else delete rec2.files;
+  if (old?.files?.length && rec2.kind !== old.kind) fail('Remove the attached reports before changing this step\'s type.');
+  if (old?.files?.length && (rec2.assignee !== old.assignee || (rec2.clientId ?? '') !== (old.clientId ?? ''))) fail('Remove the attached reports before changing who this step is for.');
   if (i >= 0) f.preTasks[i] = rec2; else f.preTasks.push(rec2);
 }
 
@@ -387,6 +394,7 @@ export function applyEngagementChanges(file: EngagementFile | null, changes: Cha
     if (!(isAdmin(ctx) || canManage(ctx, ff.engagement) || isParticipant(ctx, ff.engagement))) fail('You don\'t have access to this engagement.');
     if (ch.op === 'delete') {
       if (ch.c !== 'preTasks' || isClientRole(ctx) || !canManage(ctx, ff.engagement)) fail('That can\'t be deleted.');
+      if (ff.preTasks.find((t) => t.id === ch.id)?.files?.length) fail('Remove the attached reports before deleting this step.');
       ff.preTasks = ff.preTasks.filter((t) => t.id !== ch.id);
       continue;
     }

@@ -4,6 +4,7 @@ import { changePasscode, bootstrap, deleteAccount, getSession, invite, join, log
 import { sha256 } from './crypto';
 import { bucketOf, db, loadFullState } from './db';
 import { cron, sendQueued } from './email';
+import { deleteFile, downloadFile, uploadFile } from './files';
 import { assertSameOriginWrite, errorResponse, json, readBody } from './http';
 import { sliceFor } from './scope';
 import { applyChanges } from './write';
@@ -16,7 +17,18 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     const m = request.method;
     const need = (method: string) => { if (m !== method) throw new HttpError(405, 'Method not allowed.'); };
 
+    // Report files: GET /api/files/<engagementId>/<fileId>
+    const fileMatch = /^files\/([A-Za-z0-9_-]{1,64})\/([A-Za-z0-9_-]{1,64})$/.exec(path);
+    if (fileMatch) { need('GET'); return await downloadFile(env, await requireUser(request, env), fileMatch[1], fileMatch[2]); }
+
     switch (path) {
+      case 'files/upload': need('POST'); return await uploadFile(request, env, await requireUser(request, env));
+      case 'files/delete': {
+        need('POST');
+        const user = await requireUser(request, env);
+        return await deleteFile(request, env, user, await readBody(request, 10_000));
+      }
+
       case 'auth/status': need('GET'); return await status(request, env);
       case 'auth/bootstrap': need('POST'); return await bootstrap(request, env);
       case 'auth/login': need('POST'); return await login(request, env);

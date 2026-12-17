@@ -133,6 +133,17 @@ export interface PreTask {
   done: boolean;
   completedAt?: string;
   link?: string;
+  /** Report files (e.g. DiSC, Five Behaviors, LPI PDFs). Server-owned: only the upload/delete endpoints change this. */
+  files?: TaskFile[];
+}
+
+/** A PDF stored privately in R2. Visible to staff on the engagement and to whichever client(s) can see the step. */
+export interface TaskFile {
+  id: string;
+  name: string;
+  size: number;
+  uploadedAt: string;
+  uploadedByName: string;
 }
 
 export interface ContractSection {

@@ -1069,3 +1069,148 @@ describe('storage layout', () => {
     expect((await priya.call('state')).status).toBe(200);
   });
 });
+
+describe('assessment report files', () => {
+  const PDF = new TextEncoder().encode('%PDF-1.7\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF');
+
+  async function upload(s: Session, engagementId: string, taskId: string, body: Uint8Array = PDF, name = 'DiSC Report.pdf', csrf = true) {
+    const headers: Record<string, string> = { Cookie: s.cookie, 'Content-Type': 'application/pdf' };
+    if (csrf) headers['X-Requested-With'] = 'l2l';
+    const qs = new URLSearchParams({ engagementId, taskId, name });
+    const res = await handle(new Request(`${ORIGIN}/api/files/upload?${qs}`, { method: 'POST', headers, body }), env);
+    return { status: res.status, json: await res.json() as any };
+  }
+  const taskOf = async (s: Session, engagementId: string, pred: (t: AppState['preTasks'][number]) => boolean) =>
+    (await s.state()).preTasks.find((t) => t.engagementId === engagementId && pred(t))!;
+
+  it('the coach attaches a PDF and only the right client can open it', async () => {
+    const lynne = await as(ADMIN);
+    const task = await taskOf(lynne, 'e_david', (t) => t.kind === 'assessment' && t.assignee === 'client');
+    const up = await upload(lynne, 'e_david', task.id);
+    expect(up.status).toBe(200);
+    expect(up.json.file).toMatchObject({ name: 'DiSC Report.pdf', size: PDF.length, uploadedByName: expect.any(String) });
+    const id = up.json.file.id as string;
+
+    const david = await as(DAVID);
+    expect((await taskOf(david, 'e_david', (t) => t.id === task.id)).files?.map((f) => f.id)).toEqual([id]);
+    const dl = await david.call(`files/e_david/${id}`);
+    expect(dl.status).toBe(200);
+    expect(dl.headers.get('Content-Type')).toBe('application/pdf');
+    expect(dl.headers.get('Content-Security-Policy')).toContain('sandbox');
+
+    // Another client, and a coach who isn't on the program, get a plain 404
+    expect((await (await as(MARIA)).call(`files/e_david/${id}`)).status).toBe(404);
+    expect((await (await as(COACH)).call(`files/e_david/${id}`)).status).toBe(404);
+  });
+
+  it('accepts PDFs only, up to 10 MB, from staff on the program, with the CSRF header', async () => {
+    const lynne = await as(ADMIN);
+    const task = await taskOf(lynne, 'e_david', (t) => t.kind === 'assessment' && t.assignee === 'client');
+    expect((await upload(lynne, 'e_david', task.id, new TextEncoder().encode('<html>hi</html>'))).status).toBe(415);
+    const big = new Uint8Array(10 * 1024 * 1024 + 1); big.set(PDF);
+    expect((await upload(lynne, 'e_david', task.id, big)).status).toBe(413);
+    expect((await upload(lynne, 'e_david', task.id, PDF, 'x.pdf', false)).status).toBe(403);
+    expect((await upload(await as(DAVID), 'e_david', task.id)).status).toBe(403);
+    expect((await upload(await as(COACH), 'e_david', task.id)).status).toBe(403);
+    const notAssessment = await taskOf(lynne, 'e_david', (t) => t.kind === 'contract');
+    expect((await upload(lynne, 'e_david', notAssessment.id)).status).toBe(400);
+    // Nothing was stored by any refused upload
+    expect([...bucket.files.keys()].filter((k) => k.startsWith('files/'))).toEqual([]);
+  });
+
+  it('cleans up file names', async () => {
+    const lynne = await as(ADMIN);
+    const task = await taskOf(lynne, 'e_david', (t) => t.kind === 'assessment' && t.assignee === 'client');
+    const up = await upload(lynne, 'e_david', task.id, PDF, '../../etc/"evil"\u0007name');
+    expect(up.json.file.name).toBe('evilname.pdf');
+  });
+
+  it('a team member\'s personal report is hidden from teammates', async () => {
+    const jen = await as(COACH);
+    const priyaId = (await jen.state()).clients.find((c) => c.email === PRIYA)!.id;
+    const task = await taskOf(jen, 'e_team', (t) => t.kind === 'assessment' && t.clientId === priyaId);
+    const id = (await upload(jen, 'e_team', task.id)).json.file.id;
+    expect((await (await as(PRIYA)).call(`files/e_team/${id}`)).status).toBe(200);
+    const tom = await as(TOM);
+    expect((await tom.call(`files/e_team/${id}`)).status).toBe(404);
+    expect((await tom.state()).preTasks.some((t) => t.id === task.id)).toBe(false);
+  });
+
+  it('file lists can\'t be forged through ordinary edits, and steps with reports can\'t be deleted', async () => {
+    const lynne = await as(ADMIN);
+    const task = await taskOf(lynne, 'e_david', (t) => t.kind === 'assessment' && t.assignee === 'client');
+    const fake = { id: 'f_fake', name: 'x.pdf', size: 1, uploadedAt: 'x', uploadedByName: 'x' };
+    // A staff edit that smuggles in files is accepted for the other fields but the files are ignored
+    expect((await lynne.edit((d) => { const t = d.preTasks.find((x) => x.id === task.id)!; t.title = 'Renamed'; t.files = [fake]; })).status).toBe(200);
+    expect((await taskOf(lynne, 'e_david', (t) => t.id === task.id)).files).toBeUndefined();
+    // A client can't add one at all
+    expect((await (await as(DAVID)).edit((d) => { d.preTasks.find((x) => x.id === task.id)!.files = [fake]; })).status).toBe(403);
+
+    const id = (await upload(lynne, 'e_david', task.id)).json.file.id;
+    expect((await lynne.call('mutate', { body: { changes: [{ c: 'preTasks', op: 'delete', id: task.id, engagementId: 'e_david' }] } })).status).toBe(403);
+    // Ticking the step off as the client keeps the report attached
+    const david = await as(DAVID);
+    expect((await david.edit((d) => act.setTaskDone(d, task.id, true))).status).toBe(200);
+    expect((await taskOf(lynne, 'e_david', (t) => t.id === task.id)).files?.length).toBe(1);
+
+    // Removing it deletes the PDF too; then the step can be deleted
+    expect((await david.call('files/delete', { body: { engagementId: 'e_david', fileId: id } })).status).toBe(403);
+    expect((await lynne.call('files/delete', { body: { engagementId: 'e_david', fileId: id } })).status).toBe(200);
+    expect(bucket.files.has(`files/e_david/${id}.pdf`)).toBe(false);
+    expect((await taskOf(lynne, 'e_david', (t) => t.id === task.id)).files).toBeUndefined();
+    expect((await lynne.call('mutate', { body: { changes: [{ c: 'preTasks', op: 'delete', id: task.id, engagementId: 'e_david' }] } })).status).toBe(200);
+  });
+  const storedReports = () => [...bucket.files.keys()].filter((k) => k.startsWith('files/'));
+  async function addTeamWideAssessment(admin: Session) {
+    expect((await admin.edit((d) => {
+      d.preTasks.push({ id: 't_team_5b', engagementId: 'e_team', title: 'Five Behaviors team report', description: '', kind: 'assessment', assignee: 'client', done: false });
+    })).status).toBe(200);
+    return 't_team_5b';
+  }
+
+  it('deletes a solo client\'s reports when they delete their account', async () => {
+    const lynne = await as(ADMIN);
+    const task = await taskOf(lynne, 'e_david', (t) => t.kind === 'assessment' && t.assignee === 'client');
+    const id = (await upload(lynne, 'e_david', task.id)).json.file.id;
+    expect(storedReports()).toEqual([`files/e_david/${id}.pdf`]);
+
+    expect((await (await as(DAVID)).call('auth/delete-account', { body: { passcode: PASS } })).status).toBe(200);
+    expect(storedReports()).toEqual([]);
+    expect((await taskOf(lynne, 'e_david', (t) => t.id === task.id)).files).toBeUndefined();
+    expect((await lynne.call(`files/e_david/${id}`)).status).toBe(404);
+  });
+
+  it('deletes only a team member\'s own reports when they delete their account', async () => {
+    const lynne = await as(ADMIN);
+    const priyaId = (await lynne.state()).clients.find((c) => c.email === PRIYA)!.id;
+    const personal = await taskOf(lynne, 'e_team', (t) => t.kind === 'assessment' && t.clientId === priyaId);
+    const mine = (await upload(lynne, 'e_team', personal.id)).json.file.id;
+    const shared = (await upload(lynne, 'e_team', await addTeamWideAssessment(lynne))).json.file.id;
+
+    expect((await (await as(PRIYA)).call('auth/delete-account', { body: { passcode: PASS } })).status).toBe(200);
+    expect(storedReports()).toEqual([`files/e_team/${shared}.pdf`]);
+    expect((await (await as(TOM)).call(`files/e_team/${shared}`)).status).toBe(200);
+    expect((await lynne.call(`files/e_team/${mine}`)).status).toBe(404);
+  });
+
+  it('deletes a person\'s reports when an admin takes them off a program, so a replacement never sees them', async () => {
+    const lynne = await as(ADMIN);
+    // Team: Priya is removed; her personal report goes, the team-wide one stays
+    const priyaId = (await lynne.state()).clients.find((c) => c.email === PRIYA)!.id;
+    const personal = await taskOf(lynne, 'e_team', (t) => t.kind === 'assessment' && t.clientId === priyaId);
+    await upload(lynne, 'e_team', personal.id);
+    const shared = (await upload(lynne, 'e_team', await addTeamWideAssessment(lynne))).json.file.id;
+    expect((await lynne.edit((d) => {
+      const e = d.engagements.find((x) => x.id === 'e_team')!;
+      e.clientIds = e.clientIds.filter((id) => id !== priyaId);
+    })).status).toBe(200);
+    expect(storedReports()).toEqual([`files/e_team/${shared}.pdf`]);
+
+    // Executive Coaching: swapping the client removes the old client's reports before the new one can see them
+    const task = await taskOf(lynne, 'e_david', (t) => t.kind === 'assessment' && t.assignee === 'client');
+    const davids = (await upload(lynne, 'e_david', task.id)).json.file.id;
+    expect((await lynne.edit((d) => { d.engagements.find((x) => x.id === 'e_david')!.clientIds = ['c_maria']; })).status).toBe(200);
+    expect(storedReports()).toEqual([`files/e_team/${shared}.pdf`]);
+    expect((await (await as(MARIA)).call(`files/e_david/${davids}`)).status).toBe(404);
+  });
+});
