@@ -1,6 +1,6 @@
 import React from 'react';
 import { useHashRoute, useStore } from './store';
-import { Loading, Login, SetupProblems } from './components/Login';
+import { Loading, Login, ServerUnreachable, SetupProblems } from './components/Login';
 import { Shell } from './components/Shell';
 import { ClientPageLayout } from './views/ClientPageLayout';
 import { ClientPageBuilder } from './views/ClientPageBuilder';
@@ -18,6 +18,7 @@ export default function App() {
   const route = useHashRoute();
 
   if (mode === 'loading') return <Loading />;
+  if (mode === 'unreachable') return <ServerUnreachable />;
   if (configProblems) return <SetupProblems problems={configProblems} />;
   if (!auth || route[0] === 'reset' || route[0] === 'magic') return <Login />;
 

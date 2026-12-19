@@ -1,10 +1,11 @@
 import React from 'react';
 import { CalendarCheck, ChevronLeft, ChevronRight, Clock, Plus, X } from 'lucide-react';
-import { Badge, Btn, Card, CardHeader, Empty, Field, Input, PageHeader, Segmented, Select, cx } from '../components/ui';
+import { Badge, Btn, Card, CardHeader, Empty, Field, Input, Modal, PageHeader, Segmented, Select, cx } from '../components/ui';
 import { go, useStore } from '../store';
 import { isStaffCoach, useDirectory, useMyEngagements, useViewer } from '../hooks';
 import { Session, Staff } from '../types';
 import { DAY_NAMES, DAY_SHORT, addDays, fmtDate, fmtDateTime, fmtTime, nowIso, parseDate, parseDateTime, todayIso, weekStart } from '../utils/dates';
+import { BookingModal } from '../panels/BookingModal';
 import { setSessionStatus } from '../utils/actions';
 
 const START_H = 7;
@@ -29,6 +30,12 @@ export function SchedulePage() {
   const [coachFilter, setCoachFilter] = React.useState<string>(v.isAdmin ? 'all' : v.id);
   const [view, setView] = React.useState<'week' | 'agenda'>(typeof window !== 'undefined' && window.innerWidth < 768 ? 'agenda' : 'week');
   const [wk, setWk] = React.useState(weekStart(todayIso()));
+  const [choosingEngagement, setChoosingEngagement] = React.useState(false);
+  const [engagementId, setEngagementId] = React.useState('');
+  const [bookingId, setBookingId] = React.useState('');
+  const [bookingNotice, setBookingNotice] = React.useState('');
+  const bookableEngagements = engs.filter((e) => e.status !== 'Completed' && coaches.some((coach) => coach.id === e.coachId));
+  const bookingEngagement = bookableEngagements.find((e) => e.id === bookingId);
   const now = nowIso();
 
   const sessions = state.sessions.filter((s) => ids.has(s.engagementId) && (coachFilter === 'all' || s.coachId === coachFilter) && s.status !== 'cancelled');
@@ -40,7 +47,39 @@ export function SchedulePage() {
 
   return (
     <>
-      <PageHeader title="Schedule" subtitle="All sessions, pending requests and your bookable availability." actions={<Segmented value={view} onChange={setView} options={[{ id: 'week', label: 'Week' }, { id: 'agenda', label: 'Agenda' }]} />} />
+      <PageHeader title="Schedule" subtitle="All sessions, pending requests and your bookable availability." actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented value={view} onChange={setView} options={[{ id: 'week', label: 'Week' }, { id: 'agenda', label: 'Agenda' }]} />
+          <Btn variant="accent" icon={<Plus className="h-4 w-4" />} disabled={!bookableEngagements.length} onClick={() => {
+            setBookingNotice('');
+            if (bookableEngagements.length === 1) {
+              setBookingId(bookableEngagements[0].id);
+            } else {
+              setEngagementId('');
+              setChoosingEngagement(true);
+            }
+          }}>Book session</Btn>
+        </div>
+      } />
+      {bookingNotice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">{bookingNotice}</p>}
+      {choosingEngagement && (
+        <Modal title="Choose an engagement" onClose={() => setChoosingEngagement(false)} footer={
+          <Btn variant="accent" disabled={!bookableEngagements.some((e) => e.id === engagementId)} onClick={() => {
+            setChoosingEngagement(false);
+            setBookingId(engagementId);
+          }}>Choose a time</Btn>
+        }>
+          <Field label="Engagement">
+            <Select value={engagementId} onChange={(e) => setEngagementId(e.target.value)}>
+              <option value="" disabled>Select an engagement</option>
+              {bookableEngagements.map((e) => <option key={e.id} value={e.id}>{dir.label(e)}{v.isAdmin ? ` · ${dir.staff(e.coachId)?.name}` : ''}</option>)}
+            </Select>
+          </Field>
+        </Modal>
+      )}
+      {bookingEngagement && (
+        <BookingModal engagement={bookingEngagement} onClose={() => setBookingId('')} onDone={setBookingNotice} />
+      )}
 
       {requests.length > 0 && (
         <Card className="mb-5 border-amber-200">

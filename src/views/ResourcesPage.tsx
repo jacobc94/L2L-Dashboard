@@ -5,6 +5,7 @@ import { useStore } from '../store';
 import { useViewer } from '../hooks';
 import { Resource } from '../types';
 import { uid } from '../utils/id';
+import { safeHttpUrl } from '../utils/safeUrl';
 
 const ICON = { Assessment: Puzzle, Worksheet: FileText, 'Listen & Learn': Headphones, Framework: BookOpen } as const;
 
@@ -29,8 +30,8 @@ export function ResourcesPage() {
                   <h3 className="mt-3 font-display text-[15px] font-bold leading-snug">{r.title}</h3>
                   <p className="mt-1 flex-1 text-sm text-brand-500 dark:text-brand-300">{r.description}</p>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    {r.url && (
-                      <a className="inline-flex items-center gap-1.5 text-sm font-bold text-crimson-700 hover:underline dark:text-crimson-400" href={r.url} target="_blank" rel="noreferrer">Open <ExternalLink className="h-3.5 w-3.5" /></a>
+                    {safeHttpUrl(r.url) && (
+                      <a className="inline-flex items-center gap-1.5 text-sm font-bold text-crimson-700 hover:underline dark:text-crimson-400" href={safeHttpUrl(r.url)} target="_blank" rel="noreferrer">Open <ExternalLink className="h-3.5 w-3.5" /></a>
                     )}
                     {r.body && (
                       <button className="text-sm font-bold text-crimson-700 hover:underline dark:text-crimson-400" onClick={() => setOpen(r)}>View worksheet</button>
@@ -56,7 +57,7 @@ export function ResourcesPage() {
 function AddResource({ onClose }: { onClose: () => void }) {
   const { mutate } = useStore();
   const [r, setR] = React.useState<Resource>({ id: '', title: '', description: '', category: 'Worksheet', url: '', body: '' });
-  const urlOk = !r.url?.trim() || /^https?:\/\//i.test(r.url.trim());
+  const urlOk = !r.url?.trim() || !!safeHttpUrl(r.url);
   const ok = r.title.trim() && urlOk && (r.url?.trim() || r.body?.trim());
   return (
     <Modal title="Add resource" onClose={onClose} footer={<><Btn variant="ghost" onClick={onClose}>Cancel</Btn><Btn variant="accent" disabled={!ok} onClick={() => { mutate((d) => d.resources.push({ ...r, id: uid('r'), url: r.url?.trim() || undefined, body: r.body?.trim() || undefined })); onClose(); }}>Add</Btn></>}>

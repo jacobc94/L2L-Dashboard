@@ -8,6 +8,7 @@ import { deleteReport, openReport, uploadReport } from '../api';
 import { diffDays, fmtDate, todayIso } from '../utils/dates';
 import { setTaskDone } from '../utils/actions';
 import { uid } from '../utils/id';
+import { safeHttpUrl } from '../utils/safeUrl';
 
 export function PreProgramPanel({ engagement }: { engagement: Engagement }) {
   const { state, mutate } = useStore();
@@ -71,7 +72,7 @@ export function PreProgramPanel({ engagement }: { engagement: Engagement }) {
                     {t.dueDate && !t.done && <span>Due {fmtDate(t.dueDate)}</span>}
                     {t.done && t.completedAt && <span>Completed {fmtDate(t.completedAt)}</span>}
                     {t.kind === 'contract' && !t.done && <button className="inline-flex items-center gap-1 font-bold text-crimson-700 hover:underline" onClick={() => go(v.isStaff ? `/engagements/${engagement.id}/contract` : '/contract')}><FileSignature className="h-3.5 w-3.5" />Open agreement</button>}
-                    {t.link && !t.done && <a className="inline-flex items-center gap-1 font-bold text-crimson-700 hover:underline" href={t.link} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />Learn about this assessment</a>}
+                    {safeHttpUrl(t.link) && !t.done && <a className="inline-flex items-center gap-1 font-bold text-crimson-700 hover:underline" href={safeHttpUrl(t.link)} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />Learn about this assessment</a>}
                   </div>
                   {t.kind === 'assessment' && <TaskReports engagement={engagement} task={t} />}
                 </div>

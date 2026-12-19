@@ -1,11 +1,11 @@
 import React from 'react';
-import { AlertTriangle, CalendarCheck, Clock, MessageSquare, Video } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, Check, ChevronLeft, ChevronRight, Clock, Globe2, MessageSquare, Video } from 'lucide-react';
 import { Btn, Field, Input, Modal, Select, cx } from '../components/ui';
 import { go, useStore } from '../store';
 import { useViewer } from '../hooks';
 import { Engagement, Session, SessionMode, SessionType } from '../types';
 import { openSlots } from '../utils/slots';
-import { DAY_SHORT, addMinutes, fmtDate, fmtHours, fmtTime, nowIso, parseDate, timezoneLabel } from '../utils/dates';
+import { DAY_SHORT, addDays, addMinutes, fmtDate, fmtDateTime, fmtHours, fmtTime, nowIso, parseDate, timezoneLabel, todayIso, toIsoDate } from '../utils/dates';
 import { summarizeHours } from '../utils/hours';
 import { bookSession, rescheduleSession } from '../utils/actions';
 
@@ -27,18 +27,32 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
   const [custom, setCustom] = React.useState(false);
   const [customVal, setCustomVal] = React.useState('');
   const [day, setDay] = React.useState<string>('');
+  const [month, setMonth] = React.useState('');
   const [details, setDetails] = React.useState(false);
 
   // Existing session shouldn't block its own slot while rescheduling
   const others = React.useMemo(() => state.sessions.filter((s) => s.id !== existing?.id), [state.sessions, existing]);
   const slots = React.useMemo(() => (coach ? openSlots(coach, others, duration, state.settings) : []), [coach, others, duration, state.settings]);
-  const days = React.useMemo(() => [...new Set(slots.map((s) => s.start.slice(0, 10)))], [slots]);
-  const activeDay = day && days.includes(day) ? day : days[0];
+  const availableDays = new Set(slots.map((s) => s.start.slice(0, 10)));
+  const today = todayIso();
+  const firstMonth = today.slice(0, 7);
+  const lastMonth = addDays(today, state.settings.bookingWindowDays).slice(0, 7);
+  const visibleMonth = month && month >= firstMonth && month <= lastMonth
+    ? month
+    : slots[0]?.start.slice(0, 7) ?? firstMonth;
+  const monthStart = parseDate(`${visibleMonth}-01`);
+  const monthLength = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
+  const activeDay = day.startsWith(visibleMonth) && availableDays.has(day) ? day : '';
   const daySlots = slots.filter((s) => s.start.slice(0, 10) === activeDay);
+  const moveMonth = (offset: number) => {
+    setMonth(toIsoDate(new Date(monthStart.getFullYear(), monthStart.getMonth() + offset, 1)).slice(0, 7));
+    setDay('');
+    setSlot('');
+  };
 
   const hours = summarizeHours(engagement, state.sessions.filter((s) => s.id !== existing?.id));
   const over = !existing && duration / 60 > hours.unbooked + 1e-9;
-  const chosen = custom ? customVal : slot;
+  const chosen = custom ? customVal : daySlots.find((s) => s.start === slot)?.start;
   const types = v.isStaff ? STAFF_TYPES : CLIENT_TYPES.filter((t) => t !== 'Kickoff' || engagement.status === 'Pre-program');
   const approval = v.role === 'client' && state.settings.requireApproval;
   const simple = v.role === 'client';
@@ -86,19 +100,26 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
       wide
       footer={
         <>
+          {chosen && <span className="mr-auto self-center text-sm font-semibold text-brand-700 dark:text-brand-100">{fmtDateTime(chosen)}</span>}
           <Btn variant="ghost" onClick={onClose}>Cancel</Btn>
-          <Btn variant="accent" onClick={confirm} disabled={!chosen || (custom && (!customVal || customTimeInPast || customTimeOverlaps))} icon={<CalendarCheck className="h-4 w-4" />}>
+          <Btn variant="accent" onClick={confirm} disabled={!coach || !chosen || (custom && (!customVal || customTimeInPast || customTimeOverlaps))} icon={<CalendarCheck className="h-4 w-4" />}>
             {existing ? (approval ? 'Request new time' : 'Move session') : approval ? 'Request session' : 'Book session'}
           </Btn>
         </>
       }
     >
-      {simple && !existing && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm dark:bg-brand-800/70">
-          <p className="text-brand-700 dark:text-brand-100"><b>{type}</b> · {lengthLabel} · {mode}</p>
-          <button type="button" className="font-bold text-crimson-700 hover:underline dark:text-crimson-400" onClick={() => setDetails((d) => !d)}>{details ? 'Hide details' : 'Change details'}</button>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3 dark:bg-brand-800/70">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-crimson-700 dark:bg-brand-900 dark:text-crimson-400"><CalendarCheck className="h-5 w-5" /></span>
+          <div>
+            <p className="font-display font-bold text-brand-800 dark:text-brand-50">{type}</p>
+            <p className="flex flex-wrap items-center gap-x-2 text-xs text-brand-600 dark:text-brand-200">
+              {coach?.name}<span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{lengthLabel}</span><span>{mode}</span>
+            </p>
+          </div>
         </div>
-      )}
+        {simple && !existing && <button type="button" aria-expanded={details} className="text-sm font-bold text-crimson-700 hover:underline dark:text-crimson-400" onClick={() => setDetails((d) => !d)}>{details ? 'Hide details' : 'Change details'}</button>}
+      </div>
       {!existing && (!simple || details) && (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -135,11 +156,11 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
 
       <div className="mt-5 flex items-center justify-between gap-2">
         <h4 className="font-display text-sm font-bold dark:text-brand-50">{timeHeading}</h4>
-        <span className="flex items-center gap-1 text-xs text-brand-400 dark:text-brand-300"><Clock className="h-3.5 w-3.5" />All times in {timezoneLabel(state.settings.timezone)}</span>
+        <span className="flex items-center gap-1 text-xs text-brand-400 dark:text-brand-300"><Globe2 className="h-3.5 w-3.5 shrink-0" />All times in {timezoneLabel(state.settings.timezone)}</span>
       </div>
 
       {!custom && (
-        days.length === 0 ? (
+        availableDays.size === 0 ? (
           <div className="mt-3 rounded-lg bg-brand-50 p-4 text-sm text-brand-600 dark:bg-brand-800/60 dark:text-brand-200">
             <p>
               No open times in the next {state.settings.bookingWindowDays} days for a {duration}-minute session.{' '}
@@ -156,28 +177,54 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
             )}
           </div>
         ) : (
-          <>
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Day">
-              {days.map((dk) => {
-                const d = parseDate(dk);
-                const active = dk === activeDay;
-                return (
-                  <button key={dk} role="tab" aria-selected={active} onClick={() => { setDay(dk); setSlot(''); }} className={cx('w-16 shrink-0 rounded-xl border py-2 text-center transition', active ? 'border-brand-800 bg-brand-800 text-white dark:border-brand-500 dark:bg-brand-600' : 'border-brand-100 bg-white hover:bg-brand-50 dark:border-brand-700 dark:bg-brand-950 dark:text-brand-100 dark:hover:bg-brand-800')}>
-                    <div className="text-[10px] font-bold uppercase opacity-70">{DAY_SHORT[d.getDay()]}</div>
-                    <div className="font-display text-lg font-extrabold leading-none">{d.getDate()}</div>
-                    <div className="text-[10px] opacity-70">{fmtDate(dk, { month: 'short' })}</div>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {daySlots.map((s) => (
-                <button key={s.start} onClick={() => setSlot(s.start)} aria-pressed={slot === s.start} className={cx('rounded-lg border py-2 text-sm font-bold transition', slot === s.start ? 'border-crimson-600 bg-crimson-600 text-white' : 'border-brand-100 bg-white text-brand-700 hover:border-brand-300 dark:border-brand-700 dark:bg-brand-950 dark:text-brand-100 dark:hover:border-brand-500')}>
-                  {fmtTime(s.start)}
-                </button>
-              ))}
-            </div>
-          </>
+          <div className="mt-3 grid overflow-hidden rounded-xl border border-brand-100 dark:border-brand-800 sm:grid-cols-[3fr,2fr]">
+            <section aria-label="Choose a date" className="p-3 sm:p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <Btn size="sm" variant="ghost" aria-label="Previous month" disabled={visibleMonth <= firstMonth} onClick={() => moveMonth(-1)}><ChevronLeft className="h-4 w-4" /></Btn>
+                <h5 aria-live="polite" className="font-display text-sm font-bold">{fmtDate(`${visibleMonth}-01`, { month: 'long', year: 'numeric' })}</h5>
+                <Btn size="sm" variant="ghost" aria-label="Next month" disabled={visibleMonth >= lastMonth} onClick={() => moveMonth(1)}><ChevronRight className="h-4 w-4" /></Btn>
+              </div>
+              <div className="grid grid-cols-7 justify-items-center gap-y-1">
+                {DAY_SHORT.map((name) => <span key={name} className="py-1 text-[11px] font-semibold uppercase text-brand-500 dark:text-brand-300">{name}</span>)}
+                {Array.from({ length: monthStart.getDay() }, (_, index) => <span key={`blank-${index}`} aria-hidden="true" />)}
+                {Array.from({ length: monthLength }, (_, index) => {
+                  const date = addDays(`${visibleMonth}-01`, index);
+                  const available = availableDays.has(date);
+                  const selected = activeDay === date;
+                  return (
+                    <button key={date} type="button" disabled={!available} aria-pressed={selected} aria-current={date === today ? 'date' : undefined}
+                      aria-label={fmtDate(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                      onClick={() => { setDay(date); setSlot(''); }}
+                      className={cx('grid h-9 w-9 place-items-center rounded-full text-sm transition',
+                        selected ? 'bg-crimson-700 font-bold text-white' : available ? 'bg-crimson-50 font-bold text-crimson-800 hover:bg-crimson-100 dark:bg-crimson-900/50 dark:text-crimson-100' : 'text-brand-400 dark:text-brand-500',
+                        date === today && 'ring-1 ring-inset ring-current')}>
+                      {index + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+            <section aria-label="Choose a time" className="border-t border-brand-100 bg-brand-50/60 p-4 dark:border-brand-800 dark:bg-brand-950/40 sm:border-l sm:border-t-0">
+              <h5 aria-live="polite" className="mb-3 text-sm font-bold">
+                {activeDay ? fmtDate(activeDay, { weekday: 'long', month: 'long', day: 'numeric' }) : 'Available times'}
+              </h5>
+              {activeDay ? (
+                <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-1">
+                  {daySlots.map((s) => (
+                    <button key={s.start} type="button" onClick={() => setSlot(s.start)} aria-pressed={slot === s.start}
+                      className={cx('relative rounded-lg border px-5 py-2 text-sm font-bold transition', slot === s.start ? 'border-crimson-700 bg-crimson-700 text-white' : 'border-brand-200 bg-white text-brand-700 hover:border-crimson-500 dark:border-brand-700 dark:bg-brand-900 dark:text-brand-100')}>
+                      {fmtTime(s.start)}
+                      {slot === s.start && <Check aria-hidden="true" className="absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 sm:right-3" />}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-brand-600 dark:text-brand-300">
+                  {slots.some((s) => s.start.startsWith(visibleMonth)) ? 'Select a highlighted date to see its times.' : 'No times this month. Browse another month for availability.'}
+                </p>
+              )}
+            </section>
+          </div>
         )
       )}
 

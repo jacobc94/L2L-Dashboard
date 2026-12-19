@@ -39,9 +39,15 @@ export async function verifySecret(secret: string, stored: { hash: string; salt:
 // Unambiguous alphabet (no 0/O/1/I/L) for codes people may read aloud or retype
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function inviteCode(len = 10): string {
-  const bytes = randomBytes(len);
   let out = '';
-  for (const b of bytes) out += ALPHABET[b % ALPHABET.length];
+  // Rejection sampling avoids modulo bias (256 is not a multiple of 31).
+  while (out.length < len) {
+    for (const b of randomBytes(len)) {
+      if (b >= 248) continue; // 8 * 31
+      out += ALPHABET[b % ALPHABET.length];
+      if (out.length === len) break;
+    }
+  }
   return out.replace(/(.{5})(?=.)/g, '$1-');
 }
 export const normalizeCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '');

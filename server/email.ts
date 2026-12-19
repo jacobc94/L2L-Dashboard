@@ -2,7 +2,7 @@ import type { AppState, OutboxEmail } from '../src/types';
 import { STATE_VERSION } from '../src/data/seed';
 import { nowIso, setBusinessTimezone, getNow } from '../src/utils/dates';
 import { deriveReminders, queueDueEmails, queueWeeklyDigests, setPortalBase } from '../src/utils/reminders';
-import { appOrigin } from './auth';
+import { trustedOrigin } from './auth';
 import { bucketOf, db, loadFullState } from './db';
 import { json } from './http';
 import { mailConfigured, sendMail } from './mail';
@@ -22,7 +22,7 @@ export async function sendQueued(env: Env, request: Request, user: SessionUser, 
   const visible = new Set(sliceFor(full, user).outbox.map((o) => o.id));
   const known = new Set([...full.clients, ...full.staff].map((p) => p.email.toLowerCase()));
   const todo = full.outbox.filter((o) => ids.includes(o.id) && o.status === 'queued' && visible.has(o.id)).slice(0, MAX_PER_RUN);
-  return deliver(env, full, todo, known, appOrigin(request, env));
+  return deliver(env, full, todo, known, trustedOrigin(request, env));
 }
 
 async function deliver(env: Env, full: AppState, todo: OutboxEmail[], known: Set<string>, _origin: string) {
@@ -59,7 +59,7 @@ export async function cron(request: Request, env: Env) {
   const full = await loadFullState(b, STATE_VERSION);
   if (!full) return json({ ok: true, skipped: 'not set up' });
   setBusinessTimezone(full.settings.timezone);
-  setPortalBase(appOrigin(request, env));
+  setPortalBase(trustedOrigin(request, env, 'Reminders'));
   const before = new Set(full.outbox.map((o) => o.id));
   queueDueEmails(full, deriveReminders(full));
   if (full.settings.weeklyDigestDay >= 0 && getNow().getDay() === full.settings.weeklyDigestDay) queueWeeklyDigests(full);
@@ -75,7 +75,7 @@ export async function cron(request: Request, env: Env) {
     const known = new Set([...full.clients, ...full.staff].map((p) => p.email.toLowerCase()));
     // Only machine-generated mail (it has a dedupe key); hand-written emails wait for a person to press Send
     const current = (await db.outbox(b)).data.filter((o) => o.status === 'queued' && o.dedupeKey).slice(0, MAX_PER_RUN);
-    const res = await deliver(env, full, current, known, appOrigin(request, env));
+    const res = await deliver(env, full, current, known, trustedOrigin(request, env, 'Reminders'));
     sent = ((await res.json()) as { results: Array<{ ok: boolean }> }).results.filter((r) => r.ok).length;
   }
   return json({ ok: true, queued: fresh.length, sent });

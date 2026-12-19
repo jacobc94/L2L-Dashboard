@@ -294,6 +294,16 @@ describe('client writes', () => {
     expect((await maria.edit((d) => act.setSessionStatus(d, 's_maria_next', 'cancelled', 'conflict'))).status).toBe(200);
   });
 
+  it('can rate a completed session that has private coach notes, without seeing or wiping those notes', async () => {
+    const maria = await as(MARIA);
+    expect((await maria.state()).sessions.find((s) => s.id === 's_maria_4')?.privateNotes).toBeUndefined();
+    expect((await maria.edit((d) => act.rateSession(d, 's_maria_4', 4, 'helpful'))).status).toBe(200);
+    const stored = JSON.parse(bucket.files.get('engagements/e_maria.json')!.text) as { sessions: Array<{ id: string; privateNotes?: string; clientRating?: number }> };
+    const session = stored.sessions.find((s) => s.id === 's_maria_4')!;
+    expect(session.clientRating).toBe(4);
+    expect(session.privateNotes).toMatch(/avoidance pattern/);
+  });
+
   it('cannot touch other engagements, tasks, or contracts they don\'t own', async () => {
     const maria = await as(MARIA);
     const st = await maria.state();
@@ -458,6 +468,7 @@ describe('staff writes', () => {
     expect((await lynne.edit((d) => { d.settings.bookingWindowDays = 14; })).status).toBe(200);
     expect((await lynne.edit((d) => { d.settings.bookingWindowDays = -3; })).status).toBe(403);
     expect((await lynne.edit((d) => d.resources.push({ id: 'r_x', title: 'x', description: '', category: 'Worksheet', url: 'javascript:alert(1)' }))).status).toBe(403);
+    expect((await lynne.edit((d) => d.resources.push({ id: 'r_y', title: 'y', description: '', category: 'Worksheet', url: 'https://user:pass@evil.example/x' }))).status).toBe(403);
     expect((await (await as(COACH)).edit((d) => { d.settings.bookingWindowDays = 99; })).status).toBe(403);
   });
 });

@@ -72,19 +72,36 @@ export interface CloudStatus {
   canEmail?: boolean;
 }
 
-/** Detects whether the real backend is present. Anything else (plain `vite` dev, static hosting) means demo mode. */
-export async function detectBackend(): Promise<CloudStatus | null> {
+export type BackendDetect =
+  | { mode: 'cloud'; status: CloudStatus }
+  | { mode: 'demo' }
+  | { mode: 'unreachable' };
+
+const isLocalHost = () => {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+};
+
+/**
+ * Detects whether the real backend is present.
+ * Demo mode is only allowed on localhost. A public host never falls back to the
+ * unauthenticated sample portal if the API is missing or returns an error.
+ */
+export async function detectBackend(): Promise<BackendDetect> {
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 4000);
     const res = await fetch('/api/auth/status', { credentials: 'same-origin', headers: tabAuthHeaders(), signal: ctl.signal });
     clearTimeout(t);
-    if (!res.headers.get('content-type')?.includes('application/json')) return null;
-    const data = (await res.json()) as CloudStatus;
-    return data?.mode === 'cloud' ? data : null;
+    if (res.headers.get('content-type')?.includes('application/json')) {
+      const data = (await res.json()) as CloudStatus;
+      if (data?.mode === 'cloud') return { mode: 'cloud', status: data };
+    }
   } catch {
-    return null;
+    /* API missing or unreachable */
   }
+  return isLocalHost() ? { mode: 'demo' } : { mode: 'unreachable' };
 }
 
 // ── Assessment report files (live mode only) ──
@@ -117,12 +134,15 @@ export async function uploadReport(engagementId: string, taskId: string, file: F
  */
 export async function openReport(engagementId: string, fileId: string, name: string): Promise<string | null> {
   const win = window.open('', '_blank');
+  if (win) win.opener = null;
   try {
     const res = await fetch(`/api/files/${encodeURIComponent(engagementId)}/${encodeURIComponent(fileId)}`, { credentials: 'same-origin', headers: tabAuthHeaders() });
     if (!res.ok) { win?.close(); return res.status === 404 ? 'That report is no longer available.' : `Couldn't open the report (${res.status}).`; }
-    const url = URL.createObjectURL(await res.blob());
+    const raw = await res.blob();
+    const pdf = raw.type === 'application/pdf' ? raw : new Blob([raw], { type: 'application/pdf' });
+    const url = URL.createObjectURL(pdf);
     if (win) win.location.href = url;
-    else { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); }
+    else { const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener'; a.click(); }
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
     return null;
   } catch {

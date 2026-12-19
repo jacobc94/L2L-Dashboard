@@ -7,6 +7,7 @@ import { openSlots } from '../src/utils/slots';
 import { addMinutes, getNow } from '../src/utils/dates';
 import type { Change, DirectoryFile, EngagementFile, SessionUser } from './types';
 import { stripReportsFor } from './reports';
+import { EMAIL_RE } from './http';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -18,7 +19,6 @@ export const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export class RuleError extends Error {}
 const fail = (msg: string): never => {
@@ -33,6 +33,22 @@ const str = (v: unknown, name: string, max = 5000, required = false): string => 
 const num = (v: unknown, name: string, min: number, max: number): number => {
   if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) return fail(`${name} must be a number between ${min} and ${max}.`);
   return v;
+};
+const checkHttpUrl = (raw: unknown, name: string): string => {
+  const url = str(raw, name, 1000);
+  if (!url) return '';
+  let parsed: URL;
+  try { parsed = new URL(url); } catch { return fail(`${name} must start with http:// or https://`); }
+  if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) {
+    return fail(`${name} must start with http:// or https://`);
+  }
+  return url;
+};
+const SESSION_FIELDS = ['id', 'engagementId', 'coachId', 'type', 'mode', 'start', 'durationMin', 'status', 'location', 'requestedBy', 'loggedHours', 'summary', 'nextFocus', 'privateNotes', 'clientRating', 'clientReflection', 'cancelReason'] as const;
+const pickSession = (rec: Session): Session => {
+  const out = {} as Session;
+  for (const k of SESSION_FIELDS) if (rec[k] !== undefined) (out as unknown as Record<string, unknown>)[k] = rec[k];
+  return out;
 };
 
 export interface Ctx {
@@ -137,7 +153,7 @@ function upsertTask(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx) {
   if (!['client', 'coach', 'admin'].includes(String(rec.assignee))) fail('Unknown assignee.');
   if (rec.dueDate && !DATE_RE.test(String(rec.dueDate))) fail('Bad due date.');
   if (rec.clientId && !e.clientIds.includes(String(rec.clientId))) fail('That person isn\'t in this engagement.');
-  if (rec.link && !/^https?:\/\//i.test(String(rec.link))) fail('Links must start with http:// or https://');
+  if (rec.link) rec.link = checkHttpUrl(rec.link, 'Link');
   const rec2 = clone(rec) as unknown as typeof old;
   // Report files are server-owned: only the upload/delete endpoints may change them
   if (old?.files?.length) rec2.files = old.files; else delete rec2.files;
@@ -228,10 +244,17 @@ function upsertSession(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx
       for (const k of ['loggedHours', 'summary', 'nextFocus', 'privateNotes', 'clientRating', 'clientReflection', 'cancelReason'] as const) if (next[k] !== undefined) fail('Invalid booking.');
       if (next.location) str(next.location, 'Location', 300);
       sessionClash(f, e.coachId, next.start, next.durationMin, undefined, ctx, settings);
-      f.sessions.push(next);
+      f.sessions.push(pickSession({
+        id: next.id, engagementId: e.id, coachId: e.coachId, type: next.type, mode: next.mode,
+        start: next.start, durationMin: next.durationMin, status: next.status, requestedBy: 'client',
+        ...(next.location ? { location: next.location } : {}),
+      }));
       return;
     }
-    const keys = changedKeys(old as unknown as Record<string, unknown>, next as unknown as Record<string, unknown>);
+    // Clients never receive privateNotes, so a missing value is not a change. Sending one is forbidden.
+    if (next.privateNotes !== undefined) fail('You can\'t change that part of a session.');
+    const keys = changedKeys(old as unknown as Record<string, unknown>, next as unknown as Record<string, unknown>)
+      .filter((k) => k !== 'privateNotes');
     if (keys.length === 0) return;
     const allowed = new Set(['start', 'status', 'requestedBy', 'cancelReason', 'clientRating', 'clientReflection']);
     if (keys.some((k) => !allowed.has(k))) fail('You can\'t change that part of a session.');
@@ -254,7 +277,22 @@ function upsertSession(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx
         sessionClash(f, old.coachId, next.start, old.durationMin, old.id, ctx, settings);
       }
     }
-    f.sessions[i] = { ...old, ...next };
+    const merged = { ...old };
+    if (rating) {
+      merged.clientRating = next.clientRating;
+      merged.clientReflection = next.clientReflection;
+    }
+    if (keys.includes('status') || keys.includes('start')) {
+      if (next.status === 'cancelled') {
+        merged.status = 'cancelled';
+        merged.cancelReason = next.cancelReason;
+      } else {
+        merged.start = next.start;
+        merged.status = next.status;
+        merged.requestedBy = 'client';
+      }
+    }
+    f.sessions[i] = merged;
     return;
   }
 
@@ -273,7 +311,8 @@ function upsertSession(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx
   str(next.summary, 'Summary', 5000); str(next.nextFocus, 'Next focus', 3000); str(next.privateNotes, 'Private notes', 10000);
   // Only the client can rate their own session
   if (!same(old?.clientRating, next.clientRating) || !same(old?.clientReflection, next.clientReflection)) fail('Only the client can rate a session.');
-  if (i >= 0) f.sessions[i] = next; else f.sessions.push(next);
+  const stored = pickSession(next);
+  if (i >= 0) f.sessions[i] = stored; else f.sessions.push(stored);
 }
 
 function upsertCheckIn(f: EngagementFile, rec: Record<string, unknown>, ctx: Ctx) {
@@ -617,8 +656,7 @@ export function applyDirectoryChanges(dir: DirectoryFile, changes: Change[], ctx
         if (ch.op === 'delete') { d.resources = d.resources.filter((r) => r.id !== ch.id); break; }
         const r = rec ?? fail('Missing record.');
         if (!ID_RE.test(String(r.id))) fail('Invalid id.');
-        const url = str(r.url, 'Link', 1000);
-        if (url && !/^https?:\/\//i.test(url)) fail('Links must start with http:// or https://');
+        const url = checkHttpUrl(r.url, 'Link');
         if (!['Assessment', 'Worksheet', 'Listen & Learn', 'Framework'].includes(String(r.category))) fail('Unknown category.');
         const item = { id: String(r.id), title: str(r.title, 'Title', 200, true), description: str(r.description, 'Description', 1000), category: r.category as 'Assessment', url: url || undefined, body: str(r.body, 'Body', 10000) || undefined };
         if (!item.url && !item.body) fail('Add a link or worksheet text.');
