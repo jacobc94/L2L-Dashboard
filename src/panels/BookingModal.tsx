@@ -3,7 +3,7 @@ import { AlertTriangle, CalendarCheck, Check, ChevronLeft, ChevronRight, Clock, 
 import { Btn, Field, Input, Modal, Select, cx } from '../components/ui';
 import { go, useStore } from '../store';
 import { useViewer } from '../hooks';
-import { Engagement, Session, SessionMode, SessionType } from '../types';
+import { AppState, Engagement, Session, SessionMode, SessionType } from '../types';
 import { openSlots } from '../utils/slots';
 import { DAY_SHORT, addDays, addMinutes, fmtDate, fmtDateTime, fmtHours, fmtTime, nowIso, parseDate, timezoneLabel, todayIso, toIsoDate } from '../utils/dates';
 import { summarizeHours } from '../utils/hours';
@@ -13,13 +13,13 @@ const CLIENT_TYPES: SessionType[] = ['Kickoff', 'Coaching Session', 'Check-in Ca
 const STAFF_TYPES: SessionType[] = ['Kickoff', 'Coaching Session', 'Check-in Call', 'Team Session', 'Debrief', 'Wrap-up', 'Consultation'];
 const DEFAULT_MIN: Partial<Record<SessionType, number>> = { 'Check-in Call': 30, Consultation: 30, Kickoff: 90, 'Team Session': 180, Debrief: 120, 'Wrap-up': 60 };
 
-export function BookingModal({ engagement, existing, onClose, onDone }: { engagement: Engagement; existing?: Session; onClose: () => void; onDone?: (msg: string) => void }) {
+export function BookingModal({ engagement, existing, onClose, onDone, initialType, prepareBooking, bookingFor }: { engagement: Engagement; existing?: Session; onClose: () => void; onDone?: (msg: string) => void; initialType?: SessionType; bookingFor?: string; prepareBooking?: (draft: AppState, start: string) => void }) {
   const { state, mutate } = useStore();
   const v = useViewer();
   const coach = state.staff.find((s) => s.id === engagement.coachId);
   const isTeam = engagement.type !== 'Executive Coaching';
 
-  const [type, setType] = React.useState<SessionType>(existing?.type ?? (engagement.status === 'Pre-program' ? 'Kickoff' : isTeam && v.isStaff ? 'Team Session' : 'Coaching Session'));
+  const [type, setType] = React.useState<SessionType>(existing?.type ?? initialType ?? (engagement.status === 'Pre-program' ? 'Kickoff' : isTeam && v.isStaff ? 'Team Session' : 'Coaching Session'));
   const [duration, setDuration] = React.useState(existing?.durationMin ?? DEFAULT_MIN[type] ?? state.settings.defaultSessionMinutes);
   const [mode, setMode] = React.useState<SessionMode>(existing?.mode ?? 'Zoom');
   const [location, setLocation] = React.useState(existing?.location ?? '');
@@ -82,6 +82,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
           ? `New time requested. ${coachFirst} will confirm before it's on ${v.role === 'client' ? 'your' : 'the'} calendar.`
           : 'Session moved.';
       } else {
+        prepareBooking?.(d, chosen);
         bookSession(d, {
           engagementId: engagement.id, coachId: coach.id, type, mode, start: chosen, durationMin: duration,
           location: mode === 'On-site' ? location || undefined : undefined, requestedBy: v.role === 'client' ? 'client' : 'coach',
@@ -112,7 +113,7 @@ export function BookingModal({ engagement, existing, onClose, onDone }: { engage
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-crimson-700 dark:bg-brand-900 dark:text-crimson-400"><CalendarCheck className="h-5 w-5" /></span>
           <div>
-            <p className="font-display font-bold text-brand-800 dark:text-brand-50">{type}</p>
+            <p className="font-display font-bold text-brand-800 dark:text-brand-50">{type}{bookingFor && ` · ${bookingFor}`}</p>
             <p className="flex flex-wrap items-center gap-x-2 text-xs text-brand-600 dark:text-brand-200">
               {coach?.name}<span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{lengthLabel}</span><span>{mode}</span>
             </p>

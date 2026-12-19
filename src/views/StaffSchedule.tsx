@@ -5,6 +5,7 @@ import { go, useStore } from '../store';
 import { isStaffCoach, useDirectory, useMyEngagements, useViewer } from '../hooks';
 import { Session, Staff } from '../types';
 import { DAY_NAMES, DAY_SHORT, addDays, fmtDate, fmtDateTime, fmtTime, nowIso, parseDate, parseDateTime, todayIso, weekStart } from '../utils/dates';
+import { NewClientBooking } from '../panels/NewClientBooking';
 import { BookingModal } from '../panels/BookingModal';
 import { setSessionStatus } from '../utils/actions';
 
@@ -32,6 +33,7 @@ export function SchedulePage() {
   const [wk, setWk] = React.useState(weekStart(todayIso()));
   const [choosingEngagement, setChoosingEngagement] = React.useState(false);
   const [engagementId, setEngagementId] = React.useState('');
+  const [newClientBooking, setNewClientBooking] = React.useState(false);
   const [bookingId, setBookingId] = React.useState('');
   const [bookingNotice, setBookingNotice] = React.useState('');
   const bookableEngagements = engs.filter((e) => e.status !== 'Completed' && coaches.some((coach) => coach.id === e.coachId));
@@ -50,14 +52,10 @@ export function SchedulePage() {
       <PageHeader title="Schedule" subtitle="All sessions, pending requests and your bookable availability." actions={
         <div className="flex flex-wrap items-center gap-2">
           <Segmented value={view} onChange={setView} options={[{ id: 'week', label: 'Week' }, { id: 'agenda', label: 'Agenda' }]} />
-          <Btn variant="accent" icon={<Plus className="h-4 w-4" />} disabled={!bookableEngagements.length} onClick={() => {
+          <Btn variant="accent" icon={<Plus className="h-4 w-4" />} onClick={() => {
             setBookingNotice('');
-            if (bookableEngagements.length === 1) {
-              setBookingId(bookableEngagements[0].id);
-            } else {
-              setEngagementId('');
-              setChoosingEngagement(true);
-            }
+            setEngagementId('');
+            setChoosingEngagement(true);
           }}>Book session</Btn>
         </div>
       } />
@@ -75,7 +73,15 @@ export function SchedulePage() {
               {bookableEngagements.map((e) => <option key={e.id} value={e.id}>{dir.label(e)}{v.isAdmin ? ` · ${dir.staff(e.coachId)?.name}` : ''}</option>)}
             </Select>
           </Field>
+          <Btn className="mt-4" variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => {
+            setChoosingEngagement(false);
+            setNewClientBooking(true);
+          }}>Book a new client</Btn>
         </Modal>
+      )}
+      {newClientBooking && (
+        <NewClientBooking groups={bookableEngagements.filter((engagement) => engagement.type !== 'Executive Coaching')}
+          coaches={bookableStaff} onClose={() => setNewClientBooking(false)} onDone={setBookingNotice} />
       )}
       {bookingEngagement && (
         <BookingModal engagement={bookingEngagement} onClose={() => setBookingId('')} onDone={setBookingNotice} />

@@ -125,7 +125,15 @@ function upsertEngagement(f: EngagementFile | null, rec: Record<string, unknown>
   if (!canManage(ctx, old)) fail('You can\'t change another coach\'s engagement.');
   const next = checkEngagementShape(rec, ctx);
   if (!isAdmin(ctx)) {
-    for (const k of ['coachId', 'clientIds', 'orgId', 'type'] as const) if (!same(old[k], next[k])) fail('Only an admin can change the coach, participants, organization or program type.');
+    for (const k of ['coachId', 'orgId', 'type'] as const) if (!same(old[k], next[k])) fail('Only an admin can change the coach, organization or program type.');
+    if (!same(old.clientIds, next.clientIds)) {
+      const added = next.clientIds.slice(old.clientIds.length);
+      const canAppend = old.type !== 'Executive Coaching' && old.status !== 'Completed' && next.status !== 'Completed'
+        && same(old.clientIds, next.clientIds.slice(0, old.clientIds.length))
+        && added.length > 0 && new Set(next.clientIds).size === next.clientIds.length
+        && added.every((id) => ctx.dir.clients.some((client) => client.id === id && client.orgId === old.orgId));
+      if (!canAppend) fail('Coaches can only add clients from the same organization to their open group engagements.');
+    }
   }
   if (!same(old.closeout, next.closeout)) fail('Program feedback can only be submitted by the client.');
   // Someone taken off the program loses their private reports, so they never pass to whoever replaces them.
@@ -589,7 +597,8 @@ export function applyDirectoryChanges(dir: DirectoryFile, changes: Change[], ctx
         }
         const c = rec ?? fail('Missing record.');
         if (!ID_RE.test(String(c.id))) fail('Invalid id.');
-        if (!isAdmin(ctx)) {
+        if (isCoach(ctx) && d.staff.some((person) => person.id === c.id)) fail('That ID is already in use.');
+        if (!isAdmin(ctx) && !(isCoach(ctx) && !d.clients.some((client) => client.id === c.id))) {
           // A client may update only their own name, title and phone (never email, organization or access)
           const j = d.clients.findIndex((x) => x.id === c.id);
           if (!isClientRole(ctx) || j < 0 || c.id !== ctx.user.id) fail('Only admins can manage clients.');
@@ -602,7 +611,7 @@ export function applyDirectoryChanges(dir: DirectoryFile, changes: Change[], ctx
         if (!EMAIL_RE.test(email)) fail('Enter a valid email.');
         if ([...d.clients, ...d.staff].some((p) => p.id !== c.id && p.email.toLowerCase() === email)) fail('That email is already in use.');
         if (!d.orgs.some((o) => o.id === c.orgId)) fail('Choose an organization.');
-        const item: Client = { id: String(c.id), name: str(c.name, 'Name', 200, true).trim(), title: str(c.title, 'Title', 200), orgId: String(c.orgId), email, phone: str(c.phone, 'Phone', 50) || undefined, portal: checkClientPortal(c.portal) };
+        const item: Client = { id: String(c.id), name: str(c.name, 'Name', 200, true).trim(), title: str(c.title, 'Title', 200), orgId: String(c.orgId), email, phone: str(c.phone, 'Phone', 50) || undefined, portal: isAdmin(ctx) ? checkClientPortal(c.portal) : undefined };
         const i = d.clients.findIndex((x) => x.id === item.id);
         if (i >= 0) d.clients[i] = item; else d.clients.push(item);
         upserts.push({ id: item.id, role: 'client', email });

@@ -439,6 +439,37 @@ describe('staff writes', () => {
     expect((await lynne.edit((d) => d.clients.push({ id: 'c_dup', name: 'Dup', title: '', orgId: 'o_summit', email: 'ZED@summitridge.example' }))).status).toBe(403);
   });
 
+  it('lets coaches book new clients into their groups or a new individual engagement', async () => {
+    const coach = await as(COACH);
+    const client = { id: 'c_booking', name: 'New Client', email: 'new-client@example.com', orgId: 'o_bright', title: '' };
+    const book = (d: Awaited<ReturnType<typeof coach.state>>, engagementId: string, start: string) => act.bookSession(d, {
+      engagementId, coachId: 'st_jennifer', type: 'Consultation', mode: 'Zoom', start, durationMin: 30, requestedBy: 'coach',
+    });
+    expect((await coach.edit((d) => {
+      d.clients.push(client);
+      d.engagements.find((item) => item.id === 'e_team')!.clientIds.push(client.id);
+      book(d, 'e_team', '2026-12-10T09:00');
+    })).status).toBe(200);
+    expect((await coach.edit((d) => {
+      d.engagements.find((item) => item.id === 'e_team')!.clientIds.reverse();
+    })).status).toBe(403);
+    expect((await coach.edit((d) => {
+      d.clients.find((item) => item.id === client.id)!.name = 'Changed';
+    })).status).toBe(403);
+    expect((await coach.edit((d) => {
+      d.engagements.push({
+        id: 'e_booking', title: 'Executive Coaching — New Client', type: 'Executive Coaching',
+        clientIds: [client.id], orgId: client.orgId, coachId: 'st_jennifer', status: 'Pre-program',
+        phase: 'Identify', startDate: '2026-12-11', endDate: '2027-06-11', contractedHours: 16, goals: [], checkInDay: 1,
+      });
+      act.createEngagementScaffold(d, 'e_booking');
+      book(d, 'e_booking', '2026-12-11T09:00');
+    })).status).toBe(200);
+    const state = await coach.state();
+    expect(state.engagements.find((item) => item.id === 'e_team')!.clientIds).toContain(client.id);
+    expect(state.sessions.find((item) => item.engagementId === 'e_booking')?.status).toBe('scheduled');
+  });
+
   it('removing a coach requires handing over their clients first; their login stops working', async () => {
     const lynne = await as(ADMIN);
     expect((await lynne.edit((d) => { d.staff = d.staff.filter((s) => s.id !== 'st_jennifer'); })).status).toBe(403);
