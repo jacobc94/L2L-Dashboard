@@ -8,6 +8,8 @@ import { bookSession, removeClientAccount, removeStaff, logSession, maybeActivat
 import { renderContract } from '../utils/contractText';
 import { quickbooksInvoiceRows } from '../utils/quickbooks';
 import { buildIcs } from '../utils/ics';
+import { toCsv } from '../utils/csv';
+import { mailtoHref, safeHttpUrl } from '../utils/safeUrl';
 import { isStaffCoach } from '../hooks';
 import { AppState } from '../types';
 
@@ -250,6 +252,18 @@ describe('quickbooks export', () => {
     expect(rows[0][9]).toBe(100);
     expect(rows[0][8]).toBe(sameMonth.reduce((t, x) => t + (x.loggedHours ?? x.durationMin / 60), 0));
     expect(rows[0][10]).toBe((rows[0][8] as number) * 100);
+  });
+});
+
+describe('csv and links', () => {
+  it('neutralizes spreadsheet formulas and keeps ordinary cells intact', () => {
+    expect(toCsv([['=CMD()', '+1+1', '-2', '@SUM(A1)', 'Maria']])).toBe("'=CMD(),'+1+1,'-2,'@SUM(A1),Maria");
+  });
+  it('allows only http(s) links without embedded credentials', () => {
+    expect(safeHttpUrl('https://l2lconsultingteam.com/x')).toBe('https://l2lconsultingteam.com/x');
+    expect(safeHttpUrl('javascript:alert(1)')).toBeUndefined();
+    expect(safeHttpUrl('https://user:pass@evil.example/x')).toBeUndefined();
+    expect(mailtoHref('a b@example.com')).toBe('mailto:a%20b%40example.com');
   });
 });
 

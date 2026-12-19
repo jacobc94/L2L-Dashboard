@@ -18,7 +18,7 @@ const POLL_MS = 30_000;
  *    changes the server validates. The browser holds only what the server says this person may see.
  *  - demo: no API (plain `npm run dev`, or static hosting). Fictional data in localStorage, demo sign-in.
  */
-export type Mode = 'loading' | 'demo' | 'cloud';
+export type Mode = 'loading' | 'demo' | 'cloud' | 'unreachable';
 
 const demoStorage = {
   load(): AppState | null {
@@ -120,14 +120,19 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
     if (initial) return;
     let cancelled = false;
     (async () => {
-      const cloud = await detectBackend();
+      const detected = await detectBackend();
       if (cancelled) return;
-      if (!cloud) {
+      if (detected.mode === 'unreachable') {
+        setMode('unreachable');
+        return;
+      }
+      if (detected.mode === 'demo') {
         setState(demoStorage.load() ?? buildSeed());
         try { setAuth(JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null')); } catch { setAuth(null); }
         setMode('demo');
         return;
       }
+      const cloud = detected.status;
       setMode('cloud');
       setConfigProblems(cloud.configured ? null : cloud.problems ?? ['Server is not configured']);
       setNeedsBootstrap(cloud.needsBootstrap);
@@ -315,7 +320,7 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
     if (modeRef.current === 'cloud') {
       const id = getTabUserId() ?? auth?.id ?? null;
       api('auth/logout', { method: 'POST', body: id ? { userId: id } : {} })
-        .then(() => detectBackend().then((c) => { if (c?.accounts) setCloudAccounts(c.accounts); }))
+        .then(() => detectBackend().then((c) => { if (c.mode === 'cloud' && c.status.accounts) setCloudAccounts(c.status.accounts); }))
         .catch(() => undefined);
       setTabUserId(null);
       setAuth(null);
@@ -339,7 +344,7 @@ export function StoreProvider({ children, initial, initialAuth }: { children: Re
       setState(emptyState());
       etagRef.current = null;
       setCloudAccounts((prev) => prev.filter((a) => a.id !== id));
-      detectBackend().then((c) => { if (c?.accounts) setCloudAccounts(c.accounts); }).catch(() => undefined);
+      detectBackend().then((c) => { if (c.mode === 'cloud' && c.status.accounts) setCloudAccounts(c.status.accounts); }).catch(() => undefined);
       return null;
     }
     // Apply on a clone — do not use mutate(), which always auto-activates and commits even when removal refuses.

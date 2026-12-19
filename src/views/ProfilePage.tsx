@@ -6,7 +6,7 @@ import { ApiError, api } from '../api';
 import { useStore } from '../store';
 import { Client, Staff } from '../types';
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const isStaffRecord = (p: Staff | Client): p is Staff => 'role' in p;
 
 /** Everyone's own profile: what they may edit about themselves, plus (live mode) their passcode. */

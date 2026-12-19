@@ -211,6 +211,17 @@ export function Login() {
   );
 }
 
+export function ServerUnreachable() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-sand-50 p-6 dark:bg-brand-950">
+      <div className="w-full max-w-lg rounded-2xl border border-amber-200 bg-white p-6 shadow-sm dark:border-amber-800 dark:bg-brand-900">
+        <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300"><AlertTriangle className="h-5 w-5" /><h1 className="font-display text-lg font-extrabold">The portal server is unavailable</h1></div>
+        <p className="mt-4 text-sm text-brand-700 dark:text-brand-200">We couldn&apos;t reach the live sign-in service. Refresh this page in a moment. If it keeps happening, contact your L2L administrator.</p>
+      </div>
+    </div>
+  );
+}
+
 export function SetupProblems({ problems }: { problems: string[] }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-sand-50 p-6 dark:bg-brand-950">

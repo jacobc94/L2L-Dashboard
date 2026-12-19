@@ -10,6 +10,7 @@ import { createEngagementScaffold, completeEngagement, sendWeeklyUpdate } from '
 import { uid } from '../utils/id';
 import { toCsv } from '../utils/csv';
 import { downloadFile } from '../utils/ics';
+import { mailtoHref } from '../utils/safeUrl';
 import { HoursSummaryCard, SessionsPanel } from '../panels/SessionsPanel';
 import { PreProgramPanel } from '../panels/PreProgramPanel';
 import { ContractPanel } from '../panels/ContractPanel';
@@ -220,7 +221,7 @@ export function EngagementWorkspace({ id, tab }: { id: string; tab?: string }) {
                       <p className="truncate text-sm font-bold">{c.name}{i === 0 && e.clientIds.length > 1 && <span className="ml-1.5 text-[10px] font-bold uppercase text-crimson-600">Primary</span>}</p>
                       <p className="truncate text-xs text-brand-500">{c.title}</p>
                     </div>
-                    <a className="text-xs font-bold text-crimson-700 hover:underline" href={`mailto:${c.email}`}>Email</a>
+                    <a className="text-xs font-bold text-crimson-700 hover:underline" href={mailtoHref(c.email)}>Email</a>
                     {v.isAdmin && (
                       <button
                         type="button"

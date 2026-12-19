@@ -2,7 +2,7 @@ import type { Role } from '../src/types';
 import { DEFAULT_RESOURCES, DEFAULT_SETTINGS } from '../src/data/defaults';
 import { db, bucketOf, listEngagementIds, readJson, update } from './db';
 import { b64url, hashSecret, inviteCode, normalizeCode, randomBytes, sha256, signToken, timingSafeEqual, verifySecret, verifyToken } from './crypto';
-import { assertSameOriginWrite, clientIp, json, readBody } from './http';
+import { assertSameOriginWrite, clientIp, isEmail, json, readBody } from './http';
 import { mailConfigured, sendMail } from './mail';
 import { fileKey } from './files';
 import { stripReportsFor } from './reports';
@@ -31,6 +31,12 @@ const secretOf = (env: Env) => {
 
 export const appOrigin = (request: Request, env: Env) => (env.APP_URL || new URL(request.url).origin).replace(/\/+$/, '');
 
+/** Public origin for links in email. Prefer the configured APP_URL so Host headers cannot rewrite them. */
+export function trustedOrigin(request: Request, env: Env, feature = 'Email'): string {
+  if (env.APP_URL) return resetOrigin(env, feature);
+  return appOrigin(request, env);
+}
+
 // ── Rate limiting (stored in R2; best-effort, pair with a Cloudflare WAF rate-limit rule) ──
 interface Attempts { count: number; windowStart: number }
 async function attemptsKey(kind: 'u' | 'ip', id: string) {
@@ -45,11 +51,10 @@ async function lockedFor(b: R2Bucket, kind: 'u' | 'ip', id: string): Promise<num
 }
 async function recordFailure(b: R2Bucket, kind: 'u' | 'ip', id: string) {
   const key = await attemptsKey(kind, id);
-  const obj = await b.get(key);
-  let a: Attempts = obj ? (JSON.parse(await obj.text()) as Attempts) : { count: 0, windowStart: Date.now() };
-  if (Date.now() - a.windowStart > WINDOW_MS) a = { count: 0, windowStart: Date.now() };
-  a.count++;
-  await b.put(key, JSON.stringify(a));
+  await update<Attempts, void>(b, key, () => ({ count: 0, windowStart: Date.now() }), (a) => {
+    if (Date.now() - a.windowStart > WINDOW_MS) { a.count = 0; a.windowStart = Date.now(); }
+    a.count++;
+  });
 }
 async function clearFailures(b: R2Bucket, kind: 'u' | 'ip', id: string) {
   await b.delete(await attemptsKey(kind, id));
@@ -223,7 +228,7 @@ export async function bootstrap(request: Request, env: Env) {
   }
   const name = String(body.name ?? '').trim().slice(0, 120);
   const email = String(body.email ?? '').trim().toLowerCase();
-  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter your name and a valid email.');
+  if (!name || !isEmail(email)) throw new HttpError(400, 'Enter your name and a valid email.');
   const passcode = checkPasscode(body.passcode, email);
   const id = 'st_' + (await sha256(email)).slice(0, 8);
   const pw = await hashSecret(passcode);
@@ -305,7 +310,8 @@ export async function invite(request: Request, env: Env, actor: SessionUser) {
     return { ...u };
   });
   if (!target) throw new HttpError(404, 'That person does not exist.');
-  const link = `${appOrigin(request, env)}/#/join?email=${encodeURIComponent(target.email)}&code=${encodeURIComponent(code)}`;
+  const origin = body.sendEmail ? resetOrigin(env, 'Invite email') : trustedOrigin(request, env, 'Invites');
+  const link = `${origin}/#/join?email=${encodeURIComponent(target.email)}&code=${encodeURIComponent(code)}`;
   let emailed = false;
   if (body.sendEmail) {
     const dir = (await db.directory(b)).data;
@@ -313,7 +319,7 @@ export async function invite(request: Request, env: Env, actor: SessionUser) {
     await sendMail(env, {
       to: target.email,
       subject: target.hash ? `Reset your ${org} coaching portal passcode` : `You're invited to the ${org} coaching portal`,
-      text: `Hello,\n\n${target.hash ? `An administrator requested a passcode reset for your ${org} coaching portal account.` : `You've been invited to the ${org} coaching portal.`}\n\nSet your passcode here (the link works once and expires in ${INVITE_DAYS} days):\n${link}\n\nOr open ${appOrigin(request, env)} and choose "Join with invite code". Your invite code is: ${code}\n\nIf you weren't expecting this, you can ignore this email.`,
+      text: `Hello,\n\n${target.hash ? `An administrator requested a passcode reset for your ${org} coaching portal account.` : `You've been invited to the ${org} coaching portal.`}\n\nSet your passcode here (the link works once and expires in ${INVITE_DAYS} days):\n${link}\n\nOr open ${origin} and choose "Join with invite code". Your invite code is: ${code}\n\nIf you weren't expecting this, you can ignore this email.`,
       replyTo: dir?.settings.supportEmail,
     });
     emailed = true;
@@ -330,7 +336,7 @@ export async function requestReset(request: Request, env: Env) {
   if (!mailConfigured(env)) throw new HttpError(503, 'Password reset email is not configured. Contact an administrator.');
   const body = await readBody<{ email?: unknown }>(request, 10_000);
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-  if (email.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address.');
+  if (!isEmail(email)) throw new HttpError(400, 'Enter a valid email address.');
   await limitReset(b, 'request-ip', clientIp(request), 20);
   await limitReset(b, 'request-email', email, 3);
   const token = b64url(randomBytes(32));
@@ -371,7 +377,7 @@ export async function resetPasscode(request: Request, env: Env) {
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const token = typeof body.token === 'string' ? body.token : '';
   await limitReset(b, 'redeem-ip', clientIp(request), 30);
-  if (email.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new HttpError(400, 'That reset link is invalid or expired.');
+  if (!isEmail(email) || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new HttpError(400, 'That reset link is invalid or expired.');
   const hash = await sha256(token);
   const users = (await db.users(b)).data;
   const user = Object.values(users).find((u) => u.email.toLowerCase() === email);
@@ -404,7 +410,7 @@ export async function requestMagicLink(request: Request, env: Env) {
   if (!mailConfigured(env)) throw new HttpError(503, 'Email sign-in is not configured. Contact an administrator.');
   const body = await readBody<{ email?: unknown }>(request, 10_000);
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-  if (email.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address.');
+  if (!isEmail(email)) throw new HttpError(400, 'Enter a valid email address.');
   await limitMagic(b, 'request-ip', clientIp(request), 20);
   await limitMagic(b, 'request-email', email, 3);
   const token = b64url(randomBytes(32));
@@ -456,7 +462,7 @@ export async function redeemMagicLink(request: Request, env: Env) {
   const token = typeof body.token === 'string' ? body.token : '';
   await limitMagic(b, 'redeem-ip', clientIp(request), 30);
   const invalid = () => new HttpError(400, 'That sign-in link is invalid or has expired. Request a new one.');
-  if (email.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw invalid();
+  if (!isEmail(email) || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw invalid();
   const hash = await sha256(token);
   const users = (await db.users(b)).data;
   const user = Object.values(users).find((u) => u.email.toLowerCase() === email);

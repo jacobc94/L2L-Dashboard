@@ -14,9 +14,16 @@ export const errorResponse = (e: unknown) => {
   return json({ error: 'Something went wrong on the server.' }, 500);
 };
 
+export const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+export function isEmail(value: string): boolean {
+  return value.length <= 200 && EMAIL_RE.test(value);
+}
+
 export async function readBody<T = Record<string, unknown>>(request: Request, maxBytes = 1_000_000): Promise<T> {
-  const text = await request.text();
-  if (text.length > maxBytes) throw new HttpError(413, 'Request too large.');
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength > maxBytes) throw new HttpError(413, 'Request too large.');
+  const text = new TextDecoder().decode(buf);
   try {
     const v = JSON.parse(text || '{}');
     if (v === null || typeof v !== 'object' || Array.isArray(v)) throw new Error();
@@ -36,4 +43,5 @@ export function assertSameOriginWrite(request: Request) {
   if (origin && origin !== new URL(request.url).origin) throw new HttpError(403, 'Cross-origin request blocked.');
 }
 
-export const clientIp = (request: Request) => request.headers.get('CF-Connecting-IP') ?? request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ?? 'local';
+/** Prefer Cloudflare's connecting IP. Do not trust X-Forwarded-For — clients can spoof it. */
+export const clientIp = (request: Request) => request.headers.get('CF-Connecting-IP')?.trim() || 'local';

@@ -51,6 +51,7 @@ import {
   setTutorialSeenLocal,
 } from './storage';
 import { CURRICULA, essentialsSteps, groupStepsByChapter, TutorialIconKey, TutorialStep } from './tutorialData';
+import { mailtoHref } from '../utils/safeUrl';
 
 export type TutorialView = 'closed' | 'hub' | 'tour' | 'minimized';
 
@@ -758,7 +759,7 @@ function TutorialHubModal({
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-brand-100 bg-brand-50/40 px-5 py-3 text-xs text-brand-500 dark:border-brand-800 dark:bg-brand-950/60 dark:text-brand-300 sm:px-6">
           <span>
             Need personal help? Contact <b>{state.settings.orgName}</b> at{' '}
-            <a className="font-bold text-crimson-700 hover:underline dark:text-crimson-400" href={`mailto:${state.settings.supportEmail}`}>
+            <a className="font-bold text-crimson-700 hover:underline dark:text-crimson-400" href={mailtoHref(state.settings.supportEmail)}>
               {state.settings.supportEmail}
             </a>{' '}
             · {state.settings.phone}
